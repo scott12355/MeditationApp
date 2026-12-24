@@ -1,0 +1,203 @@
+import { useAudioPlayer } from 'expo-audio';
+import * as Crypto from 'expo-crypto';
+import * as Haptics from 'expo-haptics';
+import { useKeepAwake } from 'expo-keep-awake';
+import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { breathAt, phaseLabel, techniques, totalSeconds } from '@/lib/breathing';
+import { minutesLabel } from '@/lib/format';
+import { sounds } from '@/lib/sounds';
+import { breathingStats } from '@/lib/stats';
+import { useApp } from '@/state/app';
+import { useAudio } from '@/state/audio';
+import { useData } from '@/state/data';
+import { Icon, NoteIcon } from '@/ui/icons';
+import { Button, RoundButton, T } from '@/ui/kit';
+import { Figure, Hill } from '@/ui/scene';
+import { color } from '@/ui/theme';
+
+const SUN = 230;
+
+/** The sun rises with the in breath, waits, and sets with the out breath. */
+export default function BreathingSession() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { premium } = useApp();
+  const technique = techniques.find((t) => t.id === Number(id) && (!t.premium || premium)) ?? techniques[0];
+  const [round, setRound] = useState(0);
+  return <Session key={round} technique={technique} onAgain={() => setRound(round + 1)} />;
+}
+
+function Session({ technique, onAgain }: { technique: (typeof techniques)[number]; onAgain: () => void }) {
+  const { sound } = useApp();
+  const { addBreathing, breathing } = useData();
+  const meditation = useAudio();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const still = useReducedMotion();
+  useKeepAwake();
+
+  const [stage, setStage] = useState<'ready' | 'running' | 'paused' | 'done'>('ready');
+  const [breath, setBreath] = useState(() => breathAt(technique, 0));
+  const level = useSharedValue(0.35);
+  const elapsed = useRef(0);
+  const startedAt = useRef(0);
+
+  const music = useAudioPlayer(sounds.find((s) => s.id === sound)?.file ?? null);
+  useEffect(() => {
+    music.loop = true;
+    music.volume = 0.6;
+    if (stage === 'running') music.play();
+    else music.pause();
+  }, [music, stage]);
+
+  useEffect(() => {
+    if (stage !== 'running') return;
+    const base = Date.now() - elapsed.current * 1000;
+    let frame = 0;
+    let shown = '';
+    const tick = () => {
+      elapsed.current = (Date.now() - base) / 1000;
+      const now = breathAt(technique, elapsed.current);
+      if (now.done) {
+        const endedAt = Date.now();
+        setStage('done');
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        addBreathing({
+          id: Crypto.randomUUID(), techniqueId: technique.id, techniqueName: technique.name, startedAt: startedAt.current, endedAt,
+          completedCycles: technique.cycles, totalCycles: technique.cycles, seconds: totalSeconds(technique), completed: true, updatedAt: endedAt,
+        });
+        return;
+      }
+      if (!still) level.value = now.level;
+      const key = `${now.cycle}${now.kind}`;
+      if (key !== shown) {
+        Haptics.impactAsync(now.kind === 'in' ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        shown = key;
+      }
+      setBreath((old) => (old.cycle === now.cycle && old.kind === now.kind && old.count === now.count ? old : now));
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(frame);
+    // addBreathing changes identity as data loads, and must not restart the clock.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, technique, still]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => s !== 'active' && setStage((x) => (x === 'running' ? 'paused' : x)));
+    return () => sub.remove();
+  }, []);
+
+  const start = () => {
+    if (stage === 'ready') {
+      startedAt.current = Date.now();
+      if (meditation.track) meditation.close();
+      level.value = 0;
+    }
+    setStage('running');
+  };
+
+  const ground = height * 0.664;
+  const low = ground + SUN / 2 - 34;
+  const high = Math.max(insets.top + 60 + SUN / 2, height * 0.3);
+  const sun = useAnimatedStyle(() => ({ transform: [{ translateY: low + (high - low) * level.value - SUN / 2 }] }));
+  const sky = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(level.value, [0, 1], ['#24435D', '#3F6C8F']) }));
+  useEffect(() => {
+    if (stage === 'done') level.value = withTiming(0.8, { duration: 1200 });
+  }, [stage, level]);
+
+  const streak = useMemo(() => breathingStats(breathing).currentStreak, [breathing]);
+
+  return (
+    <Animated.View style={[{ flex: 1 }, sky]}>
+      <StatusBar style="light" />
+      <Animated.View style={[styles.sun, { left: width / 2 - SUN / 2 }, sun]} />
+      <Hill top={ground} height={height - ground} fill={color.nightGround} />
+      <Figure width={208} style={{ position: 'absolute', left: width / 2 - 104, top: ground - 184 }} />
+
+      <View style={[styles.top, { top: insets.top + 6 }]}>
+        <RoundButton label="End session" onPress={() => router.back()} style={styles.pill}>
+          <Icon name="close" tint={color.white} />
+        </RoundButton>
+        {stage !== 'done' && (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Background sound: ${sounds.find((s) => s.id === sound)!.label}`} onPress={() => router.push('/sound')} style={({ pressed }) => [styles.pill, styles.music, pressed && { opacity: 0.6 }]}>
+            <NoteIcon />
+            <T as="small" bold tint={color.white} maxFontSizeMultiplier={1.2}>
+              {sounds.find((s) => s.id === sound)!.label}
+            </T>
+          </Pressable>
+        )}
+      </View>
+
+      <View style={{ position: 'absolute', left: 20, right: 20, top: ground + 40, bottom: insets.bottom + 14, justifyContent: 'space-between', alignItems: 'center' }}>
+        {stage === 'ready' ? (
+          <View style={{ gap: 6 }}>
+            <T as="heading" tint={color.white} center style={{ fontSize: 28, lineHeight: 34 }}>
+              {technique.name}
+            </T>
+            <T as="small" tint="#D5E0E8" center>
+              {technique.instructions}
+            </T>
+            <T as="small" tint="#D5E0E8" center>
+              {technique.benefits}
+            </T>
+          </View>
+        ) : stage === 'done' ? (
+          <View style={{ gap: 6 }}>
+            <T as="title" tint={color.white} center>
+              Well done
+            </T>
+            <T tint="#D5E0E8" center>
+              {technique.cycles} breaths in {minutesLabel(totalSeconds(technique))}.{streak > 1 ? ` That’s ${streak} days in a row.` : ''}
+            </T>
+          </View>
+        ) : (
+          <View accessible accessibilityLiveRegion="polite" accessibilityLabel={stage === 'paused' ? 'Paused' : phaseLabel[breath.kind]}>
+            <T as="title" tint={color.white} center maxFontSizeMultiplier={1.1} style={{ fontSize: 40, lineHeight: 46 }}>
+              {stage === 'paused' ? 'Paused' : phaseLabel[breath.kind]}
+            </T>
+            <T as="title" tint={color.white} center maxFontSizeMultiplier={1.1} style={{ fontVariant: ['tabular-nums'] }}>
+              {breath.count}
+            </T>
+          </View>
+        )}
+        <View style={{ alignItems: 'center', gap: 12 }}>
+          {stage === 'done' ? (
+            <>
+              <Button kind="sun" label="Finish" onPress={() => router.back()} style={{ width: 200 }} />
+              <Pressable accessibilityRole="button" onPress={onAgain} style={{ height: 44, justifyContent: 'center' }}>
+                <T as="small" bold tint={color.white}>
+                  Go again
+                </T>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              <T as="small" tint="#D5E0E8" center>
+                {stage === 'ready' ? `${technique.cycles} breaths, about ${minutesLabel(totalSeconds(technique))}` : `Breath ${breath.cycle} of ${technique.cycles}`}
+              </T>
+              <Button
+                kind="sun"
+                label={{ ready: 'Start', running: 'Pause', paused: 'Carry on' }[stage]}
+                onPress={() => (stage === 'running' ? setStage('paused') : start())}
+                style={{ width: 200 }}
+              />
+            </>
+          )}
+        </View>
+      </View>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  sun: { position: 'absolute', top: 0, width: SUN, height: SUN, borderRadius: SUN / 2, backgroundColor: color.sun },
+  top: { position: 'absolute', left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between' },
+  pill: { backgroundColor: 'rgba(255,255,255,0.16)' },
+  music: { height: 44, borderRadius: 22, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
+});

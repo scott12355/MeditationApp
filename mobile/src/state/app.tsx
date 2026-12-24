@@ -1,0 +1,144 @@
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
+
+import { createCognito, type Profile } from '../api/cognito';
+import { createLucenApi, type LucenApi } from '../api/lucen';
+import { config } from '../config';
+import type { Store } from '../db/store';
+import { importOldApp, openAppStore, usedOldApp } from '../platform/database';
+import { notificationsAllowed, pendingOldReminder, scheduleDaily } from '../platform/notifications';
+import { shop } from '../platform/purchases';
+import { recordings } from '../platform/recordings';
+import { secrets } from '../platform/secrets';
+import { firstReminder, type Reminder } from './reminder';
+import { createSession, type Session } from './session';
+
+export type SoundId = 'none' | 'ambient' | 'nature' | 'rain' | 'ocean';
+
+type App = {
+  ready: boolean;
+  store: Store;
+  api: LucenApi;
+  cognito: ReturnType<typeof createCognito>;
+  profile: Profile | null;
+  onboarded: boolean;
+  reminder: Reminder;
+  sound: SoundId;
+  premium: boolean;
+  /** Set when a session ended by itself, so the sign-in screen can say why. */
+  sessionEnded: boolean;
+  finishOnboarding(): void;
+  setReminder(r: Reminder): void;
+  setSound(s: SoundId): void;
+  signIn(email: string, password: string): Promise<void>;
+  signOut(): Promise<void>;
+  deleteAccount(): Promise<void>;
+};
+
+const Context = createContext<App | null>(null);
+
+export function useApp() {
+  const app = use(Context);
+  if (!app) throw new Error('useApp needs AppProvider above it');
+  return app;
+}
+
+export function useProfile() {
+  const { profile } = useApp();
+  if (!profile) throw new Error('This screen needs someone signed in');
+  return profile;
+}
+
+export function AppProvider({ children }: PropsWithChildren) {
+  const [store, setStore] = useState<Store | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [onboarded, setOnboarded] = useState(false);
+  const [reminder, setReminderState] = useState<Reminder>({ on: false, hour: 19, minute: 30 });
+  const [sound, setSoundState] = useState<SoundId>('ambient');
+  const [premium, setPremium] = useState(false);
+  const [sessionEnded, setSessionEnded] = useState(false);
+
+  const ended = useRef(() => {});
+  const cognito = useMemo(() => createCognito(config), []);
+  const session: Session = useMemo(() => createSession({ cognito, storage: secrets, onEnded: () => ended.current() }), [cognito]);
+  const api = useMemo(() => createLucenApi({ url: config.graphql, token: session.token, refresh: session.refresh }), [session]);
+
+  const leave = useCallback(() => {
+    setProfile(null);
+    setPremium(false);
+    shop.forget().catch(() => {});
+  }, []);
+  ended.current = () => {
+    setSessionEnded(true);
+    leave();
+  };
+
+  const enter = useCallback((s: Store, p: Profile) => {
+    setProfile(p);
+    shop.identify(p).then(setPremium).catch(() => {});
+    return s;
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      const s = await openAppStore();
+      shop.start(setPremium);
+      const [seen, savedReminder, savedSound] = await Promise.all([s.getSetting('onboarded'), s.getSetting('reminder'), s.getSetting('sound')]);
+      const old = usedOldApp();
+      let r: Reminder = savedReminder ? JSON.parse(savedReminder) : firstReminder({ usedOldApp: old, pending: await pendingOldReminder().catch(() => null) });
+      if (r.on && !(await notificationsAllowed().catch(() => false))) r = { ...r, on: false };
+      await s.setSetting('reminder', JSON.stringify(r));
+      setReminderState(r);
+      scheduleDaily(r).catch(() => {});
+      if (savedSound) setSoundState(savedSound as SoundId);
+      setOnboarded(seen === '1' || old);
+      const p = await session.restore().catch(() => null);
+      if (p) enter(s, p);
+      setStore(s);
+    })();
+  }, [enter, session]);
+
+  const value: App = {
+    ready: store !== null,
+    store: store!,
+    api,
+    cognito,
+    profile,
+    onboarded,
+    reminder,
+    sound,
+    premium,
+    sessionEnded,
+    finishOnboarding() {
+      setOnboarded(true);
+      store!.setSetting('onboarded', '1');
+    },
+    setReminder(r) {
+      setReminderState(r);
+      store!.setSetting('reminder', JSON.stringify(r));
+      scheduleDaily(r).catch(() => {});
+    },
+    setSound(s) {
+      setSoundState(s);
+      store!.setSetting('sound', s);
+    },
+    async signIn(email, password) {
+      const p = await session.signIn(email, password);
+      await importOldApp(store!, p.sub).catch((e) => console.warn('Old data was not imported', e));
+      setSessionEnded(false);
+      enter(store!, p);
+    },
+    async signOut() {
+      await session.signOut();
+      leave();
+    },
+    async deleteAccount() {
+      await api.deleteAccount(profile!.sub);
+      await store!.forget(profile!.sub);
+      recordings.removeAll();
+      await session.signOut();
+      leave();
+    },
+  };
+
+  return <Context.Provider value={value}>{children}</Context.Provider>;
+}
