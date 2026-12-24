@@ -1,0 +1,12 @@
+{
+  "name": "lucen-app-store-artwork",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "draw": "node draw.mjs"
+  },
+  "dependencies": {
+    "@expo-google-fonts/quicksand": "0.4.1",
+    "playwright": "1.63.0"
+  }
+}
