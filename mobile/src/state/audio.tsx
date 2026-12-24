@@ -3,6 +3,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Pro
 
 import type { SavedMeditation } from '../db/store';
 import { longDay, dayKey } from '../lib/dates';
+import { coverFor } from '../platform/cover';
 import { recordingUri } from '../platform/recordings';
 import { useData } from './data';
 
@@ -39,7 +40,7 @@ export function usePlayback() {
 const LOCK_SCREEN = { showSeekForward: true, showSeekBackward: true, seekForwardIntervalSeconds: 15, seekBackwardIntervalSeconds: 15 };
 
 export function AudioProvider({ children }: PropsWithChildren) {
-  const { recordingFor, today } = useData();
+  const { recordingFor, today, checkIns } = useData();
   const [player] = useState(() => createAudioPlayer(null, { updateInterval: 500 }));
   const [track, setTrack] = useState<Track | null>(null);
   const [loading, setLoading] = useState(false);
@@ -77,8 +78,9 @@ export function AudioProvider({ children }: PropsWithChildren) {
         setTrack(next);
         setLoading(true);
         try {
-          player.replace({ uri: recordingUri(await recordingFor(m)) });
-          player.setActiveForLockScreen(true, { title: next.title, artist: 'Lucen', albumTitle: longDay(day) }, LOCK_SCREEN);
+          const [recording, artworkUrl] = await Promise.all([recordingFor(m), coverFor(checkIns.get(day)?.mood)]);
+          player.replace({ uri: recordingUri(recording) });
+          player.setActiveForLockScreen(true, { title: next.title, artist: 'Lucen', albumTitle: longDay(day), artworkUrl }, LOCK_SCREEN);
           player.play();
         } catch (e: any) {
           setTrack(null);
@@ -91,7 +93,7 @@ export function AudioProvider({ children }: PropsWithChildren) {
       skip: (s) => void player.seekTo(Math.max(0, Math.min(player.duration || 0, player.currentTime + s))),
       seek: (s) => void player.seekTo(s),
     }),
-    [player, track, loading, problem, close, recordingFor, today],
+    [player, track, loading, problem, close, recordingFor, today, checkIns],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;
