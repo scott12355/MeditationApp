@@ -2,11 +2,13 @@ import { Quicksand_600SemiBold, Quicksand_700Bold, useFonts } from '@expo-google
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, type PropsWithChildren } from 'react';
+import { Dimensions } from 'react-native';
 
 import { useScreenCounts } from '@/platform/analytics';
 import { AppProvider, useApp } from '@/state/app';
 import { AudioProvider } from '@/state/audio';
 import { DataProvider } from '@/state/data';
+import { opensFullScreen } from '@/ui/plansLayout';
 import { color, display } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -70,7 +72,7 @@ function Screens() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="player" options={{ presentation: 'fullScreenModal' }} />
           <Stack.Screen name="breathing/[id]" options={{ statusBarStyle: 'light', presentation: 'fullScreenModal', gestureEnabled: false }} />
-          <Stack.Screen name="plans" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plans" options={{ presentation: opensFullScreen(Dimensions.get('screen')) ? 'fullScreenModal' : 'modal' }} />
           <Stack.Screen name="stats" options={{ headerShown: true, title: 'Your practice' }} />
           <Stack.Screen name="profile" options={{ headerShown: true, title: 'Profile and account' }} />
         </Stack.Protected>
