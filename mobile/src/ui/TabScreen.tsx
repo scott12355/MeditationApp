@@ -7,7 +7,7 @@ import { MiniPlayer } from './MiniPlayer';
 import { color } from './theme';
 
 /** Measures its own safe area, so the bottom inset includes the tab bar. */
-export function TabScreen({ children, statusBar = 'dark' }: PropsWithChildren<{ statusBar?: 'dark' | 'light' }>) {
+export function TabScreen({ children, statusBar = 'dark', player = 'page' }: PropsWithChildren<{ statusBar?: 'dark' | 'light'; player?: 'page' | 'column' }>) {
   const navigation = useNavigation();
   // The status bar belongs to the screen that holds the tabs.
   useFocusEffect(useCallback(() => navigation.getParent()?.setOptions({ statusBarStyle: statusBar } as object), [navigation, statusBar]));
@@ -15,7 +15,7 @@ export function TabScreen({ children, statusBar = 'dark' }: PropsWithChildren<{ 
     <SafeAreaProvider>
       <View style={{ flex: 1, backgroundColor: color.cream }}>
         {children}
-        <MiniPlayer />
+        <MiniPlayer over={player} />
       </View>
     </SafeAreaProvider>
   );

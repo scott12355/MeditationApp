@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { longDay, dayKey, weekOf } from '@/lib/dates';
@@ -10,18 +9,18 @@ import { useData } from '@/state/data';
 import { Icon } from '@/ui/icons';
 import { Group, Row, T } from '@/ui/kit';
 import { color } from '@/ui/theme';
+import { sides, useLayout } from '@/ui/useLayout';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function Stats() {
   const { breathing, today } = useData();
-  const { bottom } = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { insets, column } = useLayout();
   const s = useMemo(() => breathingStats(breathing), [breathing]);
   const done = breathing.filter((b) => b.completed);
   const practised = new Set(done.map((b) => dayKey(new Date(b.startedAt))));
   const week = weekOf(today);
-  const w = width - 40;
+  const w = column.content;
   const step = w / 7;
 
   const line = !s.sessions
@@ -33,7 +32,7 @@ export default function Stats() {
       : 'A new streak starts with one session.';
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20, paddingBottom: bottom + 24 }}>
+    <ScrollView contentContainerStyle={{ ...sides(column), paddingTop: 8, gap: 20, paddingBottom: insets.bottom + 24 }}>
       <View style={styles.week}>
         <View style={{ padding: 20, paddingBottom: 0, gap: 4 }}>
           <T as="title" tint={color.white}>

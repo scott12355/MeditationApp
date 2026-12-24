@@ -1,4 +1,4 @@
-import { StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { FIGURE_BODY, FIGURE_LINES } from './artwork';
@@ -17,9 +17,8 @@ export function Figure({ width, mood = 4, style }: { width: number; mood?: numbe
   );
 }
 
-/** A curved horizon as wide as the screen. `bow` is how far the middle rises. */
-export function Hill({ top, height, fill = color.hill, bow = 34 }: { top: number; height: number; fill?: string; bow?: number }) {
-  const { width } = useWindowDimensions();
+/** A curved horizon across its sky. `bow` is how far the middle rises. */
+export function Hill({ top, width, height, fill = color.hill, bow = 34 }: { top: number; width: number; height: number; fill?: string; bow?: number }) {
   return (
     <Svg style={{ position: 'absolute', left: 0, top }} width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
       <Path d={`M0 ${bow}Q${width / 2} ${-bow} ${width} ${bow}V${height}H0Z`} fill={fill} />

@@ -1,8 +1,34 @@
 /** What a tab leaves free at the bottom while the mini player is showing. */
 export const MINI_PLAYER_SPACE = 78;
 
-/** Today's scene takes what the check-in and the mini player leave. While someone writes it is only a strip of sky, so the note and its button stay above the keyboard. */
-export function todaySceneHeight({ height, top, typing, playing }: { height: number; top: number; typing: boolean; playing: boolean }) {
-  if (typing) return top + 104;
-  return Math.max(330, Math.min(470, height - 424 - (playing ? MINI_PLAYER_SPACE : 0)));
+/** The sun and the figure are drawn for a figure this wide, and grow together. */
+export const FIGURE = 168;
+export const SUN = 172;
+
+/** Moods, note and button, with the space around them. */
+const CHECK_IN = 341;
+/** Sky under the clock for the date and title. */
+const TITLE = 76;
+/** How much of the figure shows above the horizon it sits on. */
+const ABOVE_GROUND = 0.893;
+
+type Screen = { height: number; top: number; bottom: number; typing: boolean; playing: boolean; wide: boolean; roomy: boolean };
+
+/**
+ * Today's scene takes what the check-in and the mini player leave, or a whole half when they sit beside it.
+ * While someone writes below it, it is only a strip of sky, so the note and its button stay above the keyboard.
+ */
+export function todayScene({ height, top, bottom, typing, playing, wide, roomy }: Screen) {
+  const left = height - CHECK_IN - bottom - (playing ? MINI_PLAYER_SPACE : 0);
+  const scene = wide ? height : typing ? top + 104 : Math.max(top + 220, Math.min(roomy ? Math.round(height * 0.62) : 470, left));
+  const ground = scene - (wide ? Math.round(height * 0.24) : typing ? 24 : 58);
+  const figure = Math.max(0, Math.min(roomy ? 250 : FIGURE, Math.floor((ground - top - TITLE) / ABOVE_GROUND)));
+  return { height: scene, ground, figure };
+}
+
+/** `above` is how far a mood lifts the sun over the horizon in a full-size scene. In a short one it stops under the title. */
+export function sunCentre(above: number, { ground, figure, top }: { ground: number; figure: number; top: number }) {
+  'worklet';
+  const scale = figure / FIGURE;
+  return Math.max(ground - above * scale, top + TITLE + (SUN / 2) * scale);
 }

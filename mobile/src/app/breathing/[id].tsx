@@ -4,9 +4,8 @@ import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { breathAt, phaseLabel, techniques, totalSeconds } from '@/lib/breathing';
 import { minutesLabel } from '@/lib/format';
@@ -20,6 +19,7 @@ import { Button, RoundButton, T } from '@/ui/kit';
 import { Figure, Hill } from '@/ui/scene';
 import { SoundPicker } from '@/ui/SoundPicker';
 import { color } from '@/ui/theme';
+import { useLayout } from '@/ui/useLayout';
 
 const SUN = 230;
 
@@ -36,8 +36,7 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
   const { sound } = useApp();
   const { addBreathing, breathing } = useData();
   const meditation = useAudio();
-  const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const { width, height, insets, wide, roomy, sky: space, page } = useLayout();
   const still = useReducedMotion();
   useKeepAwake();
 
@@ -103,8 +102,8 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
     setStage('running');
   };
 
-  // Leaves room below the horizon for the instructions and buttons on every size of phone.
-  const ground = Math.min(height * 0.664, height - insets.bottom - 310);
+  // Leaves room below the horizon for the instructions and buttons, unless they sit beside it.
+  const ground = wide ? height * 0.74 : roomy ? height / 2 : Math.min(height * 0.664, height - insets.bottom - 310);
   const low = ground + SUN / 2 - 34;
   const high = Math.max(insets.top + 60 + SUN / 2, height * 0.3);
   const sun = useAnimatedStyle(() => ({ transform: [{ translateY: low + (high - low) * level.value - SUN / 2 }] }));
@@ -115,13 +114,15 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
 
   const streak = useMemo(() => breathingStats(breathing).currentStreak, [breathing]);
 
+  const quiet = wide ? color.white : '#D5E0E8';
+
   return (
     <Animated.View style={[{ flex: 1 }, sky]}>
-      <Animated.View style={[styles.sun, { left: width / 2 - SUN / 2 }, sun]} />
-      <Hill top={ground} height={height - ground} fill={color.nightGround} />
-      <Figure width={208} style={{ position: 'absolute', left: width / 2 - 104, top: ground - 184 }} />
+      <Animated.View style={[styles.sun, { left: space.centre - SUN / 2 }, sun]} />
+      <Hill top={ground} width={width} height={height - ground} fill={color.nightGround} />
+      <Figure width={208} style={{ position: 'absolute', left: space.centre - 104, top: ground - 184 }} />
 
-      <View style={[styles.top, { top: insets.top + 6 }]}>
+      <View style={[styles.top, { left: insets.left + 20, right: insets.right + 20, top: insets.top + 6 }]}>
         <RoundButton label="End session" onPress={() => router.back()} style={styles.pill}>
           <Icon name="close" tint={color.white} />
         </RoundButton>
@@ -135,16 +136,21 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
         )}
       </View>
 
-      <View style={{ position: 'absolute', left: 20, right: 20, top: ground + 40, bottom: insets.bottom + 14, justifyContent: 'space-between', alignItems: 'center' }}>
+      <View
+        style={[
+          { position: 'absolute', left: page.left + page.paddingLeft, width: page.content, alignItems: 'center' },
+          wide ? { top: insets.top + 56, bottom: height - ground, justifyContent: 'center', gap: 48 } : { top: ground + 40, bottom: insets.bottom + 14, justifyContent: 'space-between', maxHeight: 340 },
+        ]}
+      >
         {stage === 'ready' ? (
           <View style={{ gap: 6 }}>
             <T as="heading" tint={color.white} center style={{ fontSize: 28, lineHeight: 34 }}>
               {technique.name}
             </T>
-            <T as="small" tint="#D5E0E8" center>
+            <T as="small" tint={quiet} center>
               {technique.instructions}
             </T>
-            <T as="small" tint="#D5E0E8" center>
+            <T as="small" tint={quiet} center>
               {technique.benefits}
             </T>
           </View>
@@ -153,7 +159,7 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
             <T as="title" tint={color.white} center>
               Well done
             </T>
-            <T tint="#D5E0E8" center>
+            <T tint={quiet} center>
               {technique.cycles} breaths in {minutesLabel(totalSeconds(technique))}.{streak > 1 ? ` That’s ${streak} days in a row.` : ''}
             </T>
           </View>
@@ -179,7 +185,7 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
             </>
           ) : (
             <>
-              <T as="small" tint="#D5E0E8" center>
+              <T as="small" tint={quiet} center>
                 {stage === 'ready' ? `${technique.cycles} breaths, about ${minutesLabel(totalSeconds(technique))}` : `Breath ${breath.cycle} of ${technique.cycles}`}
               </T>
               <Button
@@ -199,7 +205,7 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
 
 const styles = StyleSheet.create({
   sun: { position: 'absolute', top: 0, width: SUN, height: SUN, borderRadius: SUN / 2, backgroundColor: color.sun },
-  top: { position: 'absolute', left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between' },
+  top: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between' },
   pill: { backgroundColor: 'rgba(255,255,255,0.16)' },
   music: { height: 44, borderRadius: 22, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

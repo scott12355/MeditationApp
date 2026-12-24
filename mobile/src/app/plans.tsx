@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { config } from '@/config';
@@ -25,7 +25,6 @@ function terms(p: Plan) {
 
 export default function Plans() {
   const { premium } = useApp();
-  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -64,12 +63,12 @@ export default function Plans() {
   return (
     <ScrollView style={{ backgroundColor: color.cream }} contentContainerStyle={{ flexGrow: 1, paddingBottom: Math.max(insets.bottom, 16) }} bounces={false}>
       <PlusScene height={236}>
-        <Figure width={150} mood={5} style={{ position: 'absolute', left: width * 0.29 - 75, bottom: 22 }} />
+        <Figure width={150} mood={5} style={{ position: 'absolute', left: '29%', marginLeft: -75, bottom: 22 }} />
         <RoundButton label="Close" onPress={() => router.back()} style={[styles.close, { top: Platform.OS === 'ios' ? 16 : insets.top + 16 }]}>
           <Icon name="close" />
         </RoundButton>
       </PlusScene>
-      <View style={{ flex: 1, padding: 20, gap: 16 }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', padding: 20, gap: 16 }}>
         <T as="title">A meditation made for your day</T>
         <View style={{ gap: 9 }}>
           {INCLUDED.map((x) => (

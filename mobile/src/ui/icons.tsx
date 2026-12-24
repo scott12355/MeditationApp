@@ -36,14 +36,14 @@ export function NoteIcon({ size = 19, tint = color.white }) {
   );
 }
 
-export function SkipIcon({ forward }: { forward?: boolean }) {
+export function SkipIcon({ forward, tint = color.white }: { forward?: boolean; tint?: string }) {
   return (
-    <Svg width={44} height={44} viewBox="0 0 44 44" fill="none" stroke={color.white} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={44} height={44} viewBox="0 0 44 44" fill="none" stroke={tint} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
       <G transform={forward ? 'translate(44 0) scale(-1 1)' : undefined}>
         <Path d="M10 13.5A15.5 15.5 0 1 0 22 7.5h-3" />
         <Path d="M23.5 2.5L18 7.5l5.5 5" />
       </G>
-      <Text x={22} y={27.5} textAnchor="middle" fontSize={13} fontWeight="600" fill={color.white} stroke="none">
+      <Text x={22} y={27.5} textAnchor="middle" fontSize={13} fontWeight="600" fill={tint} stroke="none">
         15
       </Text>
     </Svg>
