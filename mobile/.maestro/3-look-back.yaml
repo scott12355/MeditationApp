@@ -9,3 +9,6 @@ appId: com.lucen.ios
 - tapOn: { text: 'Settings', index: 0 }
 - waitForAnimationToEnd
 - takeScreenshot: shots/09-settings
+- tapOn: 'Profile and account.*'
+- waitForAnimationToEnd
+- takeScreenshot: shots/09b-profile

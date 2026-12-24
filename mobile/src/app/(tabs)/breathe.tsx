@@ -1,5 +1,4 @@
-import { router, useIsFocused } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,7 +20,7 @@ const STEPS = [['in', 'In'], ['hold', 'Hold'], ['out', 'Out'], ['rest', 'Hold']]
 
 export default function Breathe() {
   return (
-    <TabScreen>
+    <TabScreen statusBar="light">
       <Exercises />
     </TabScreen>
   );
@@ -34,7 +33,6 @@ function Exercises() {
   const [chosen, setChosen] = useState(techniques[0]);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const focused = useIsFocused();
   const { currentStreak } = useMemo(() => breathingStats(breathing), [breathing]);
 
   const locked = chosen.premium && !premium;
@@ -42,7 +40,6 @@ function Exercises() {
 
   return (
     <View style={{ flex: 1 }}>
-      {focused && <StatusBar style="light" />}
       <View style={[styles.panel, { paddingTop: insets.top + 6 }]}>
         <View style={styles.top}>
           <T as="title" tint={color.white}>

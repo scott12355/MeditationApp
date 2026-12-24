@@ -70,7 +70,7 @@ function Options() {
 
       <Group>
         <Row first label="Daily reminder">
-          <Switch accessibilityLabel="Daily reminder" value={reminder.on} onValueChange={switchReminder} trackColor={{ true: color.green, false: '#CFCAB0' }} {...(Platform.OS === 'web' && { activeThumbColor: color.white, thumbColor: color.white })} />
+          <Switch style={{ alignSelf: 'center' }} accessibilityLabel="Daily reminder" value={reminder.on} onValueChange={switchReminder} trackColor={{ true: color.green, false: '#CFCAB0' }} {...(Platform.OS === 'web' && { activeThumbColor: color.white, thumbColor: color.white })} />
         </Row>
         {reminder.on && (
           <Row label="Time">

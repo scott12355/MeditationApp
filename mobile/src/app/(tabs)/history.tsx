@@ -44,7 +44,8 @@ function Calendar() {
   const mood = moodOf(entry?.mood);
   const meditation = sessionForDay(meditations, day);
   const playable = meditation?.status === 'COMPLETED' ? meditation : null;
-  const cell = (width - 26) / 7;
+  // A whole number, or rounding can push Sunday onto the next line.
+  const cell = Math.floor((width - 26) / 7);
 
   return (
     <ScrollView
@@ -74,7 +75,7 @@ function Calendar() {
         </View>
       </View>
 
-      <View style={styles.grid}>
+      <View style={[styles.grid, { paddingHorizontal: (width - cell * 7) / 2 }]}>
         {HEADS.map((h) => (
           <T key={h} as="tiny" center tint={color.mute} maxFontSizeMultiplier={1.1} style={{ width: cell, paddingBottom: 4 }}>
             {h}
@@ -140,7 +141,7 @@ function Calendar() {
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 20, paddingRight: 13, minHeight: 44 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 13, paddingTop: 10, paddingBottom: 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingTop: 10, paddingBottom: 8 },
   ring: { padding: 2, borderRadius: 20, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', width: 8, height: 8, borderRadius: 4, backgroundColor: color.ink },
   panel: { flexGrow: 1, padding: 20, gap: 8 },

@@ -3,7 +3,6 @@ import * as Crypto from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -19,6 +18,7 @@ import { useData } from '@/state/data';
 import { Icon, NoteIcon } from '@/ui/icons';
 import { Button, RoundButton, T } from '@/ui/kit';
 import { Figure, Hill } from '@/ui/scene';
+import { SoundPicker } from '@/ui/SoundPicker';
 import { color } from '@/ui/theme';
 
 const SUN = 230;
@@ -42,6 +42,7 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
   useKeepAwake();
 
   const [stage, setStage] = useState<'ready' | 'running' | 'paused' | 'done'>('ready');
+  const [picking, setPicking] = useState(false);
   const [breath, setBreath] = useState(() => breathAt(technique, 0));
   const level = useSharedValue(0.35);
   const elapsed = useRef(0);
@@ -116,7 +117,6 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
 
   return (
     <Animated.View style={[{ flex: 1 }, sky]}>
-      <StatusBar style="light" />
       <Animated.View style={[styles.sun, { left: width / 2 - SUN / 2 }, sun]} />
       <Hill top={ground} height={height - ground} fill={color.nightGround} />
       <Figure width={208} style={{ position: 'absolute', left: width / 2 - 104, top: ground - 184 }} />
@@ -126,7 +126,7 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
           <Icon name="close" tint={color.white} />
         </RoundButton>
         {stage !== 'done' && (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Background sound: ${sounds.find((s) => s.id === sound)!.label}`} onPress={() => router.push('/sound')} style={({ pressed }) => [styles.pill, styles.music, pressed && { opacity: 0.6 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Background sound: ${sounds.find((s) => s.id === sound)!.label}`} onPress={() => setPicking(true)} style={({ pressed }) => [styles.pill, styles.music, pressed && { opacity: 0.6 }]}>
             <NoteIcon />
             <T as="small" bold tint={color.white} maxFontSizeMultiplier={1.2}>
               {sounds.find((s) => s.id === sound)!.label}
@@ -192,6 +192,7 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
           )}
         </View>
       </View>
+      {picking && <SoundPicker onClose={() => setPicking(false)} />}
     </Animated.View>
   );
 }

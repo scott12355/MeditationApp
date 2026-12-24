@@ -1,7 +1,6 @@
 import { Quicksand_600SemiBold, Quicksand_700Bold, useFonts } from '@expo-google-fonts/quicksand';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, type PropsWithChildren } from 'react';
 
 import { AppProvider, useApp } from '@/state/app';
@@ -44,10 +43,10 @@ function Screens() {
   const home = signedIn ? '(tabs)' : onboarded ? 'sign-in' : 'welcome';
   return (
     <SignedInData>
-      <StatusBar style="dark" />
       <Stack
         screenOptions={{
           headerShown: false,
+          statusBarStyle: 'dark',
           contentStyle: { backgroundColor: color.cream },
           headerTintColor: color.green,
           headerShadowVisible: false,
@@ -68,12 +67,8 @@ function Screens() {
         <Stack.Protected guard={signedIn} redirectTo={home}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="player" options={{ presentation: 'fullScreenModal' }} />
-          <Stack.Screen name="breathing/[id]" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+          <Stack.Screen name="breathing/[id]" options={{ statusBarStyle: 'light', presentation: 'fullScreenModal', gestureEnabled: false }} />
           <Stack.Screen name="plans" options={{ presentation: 'modal' }} />
-          <Stack.Screen
-            name="sound"
-            options={{ presentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true, sheetCornerRadius: 30 }}
-          />
           <Stack.Screen name="stats" options={{ headerShown: true, title: 'Your practice' }} />
           <Stack.Screen name="profile" options={{ headerShown: true, title: 'Profile and account' }} />
         </Stack.Protected>

@@ -10,7 +10,7 @@ appId: com.lucen.ios
 - tapOn: 'Start free trial'
 - tapOn: { text: 'Today', index: 0 }
 - tapOn: 'Good'
-- tapOn: 'Your day, your thoughts.*'
+- tapOn: 'What’s been happening\? Your day.*'
 - inputText: 'A walk at lunch helped.'
 - takeScreenshot: shots/11-typing
 - tapOn: 'How are you feeling\?'
