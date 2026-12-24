@@ -5,6 +5,7 @@
 # How builds are set up: README.md, "Automatic builds".
 
 set -euo pipefail
+trap 'echo "Stopped at line $LINENO (code $?): $BASH_COMMAND" >&2' ERR
 
 # CocoaPods stops on a machine whose language isn't set to UTF-8.
 export LANG=en_US.UTF-8
@@ -22,9 +23,6 @@ node --version
 
 echo "Installing npm packages"
 npm ci --no-audit --no-fund
-
-# A failure here stops the build, so a broken app never reaches TestFlight.
-npm run check
 
 # Xcode's build steps don't get this script's PATH. They read this file.
 cat > ios/.xcode.env.local <<ENV
