@@ -102,7 +102,8 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
     setStage('running');
   };
 
-  const ground = height * 0.664;
+  // Leaves room below the horizon for the instructions and buttons on every size of phone.
+  const ground = Math.min(height * 0.664, height - insets.bottom - 310);
   const low = ground + SUN / 2 - 34;
   const high = Math.max(insets.top + 60 + SUN / 2, height * 0.3);
   const sun = useAnimatedStyle(() => ({ transform: [{ translateY: low + (high - low) * level.value - SUN / 2 }] }));
