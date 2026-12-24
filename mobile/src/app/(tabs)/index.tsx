@@ -1,0 +1,308 @@
+import { router } from 'expo-router';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { AppState, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Path } from 'react-native-svg';
+
+import type { CheckIn } from '@/api/lucen';
+import { addDays, dayFromKey, longDay } from '@/lib/dates';
+import { creationBlock } from '@/lib/today';
+import { useApp } from '@/state/app';
+import { useAudio } from '@/state/audio';
+import { useData } from '@/state/data';
+import { Icon } from '@/ui/icons';
+import { Button, noOutline, Problem, T, TextButton } from '@/ui/kit';
+import { Figure, Hill, Stamp } from '@/ui/scene';
+import { TabScreen } from '@/ui/TabScreen';
+import { color, moods } from '@/ui/theme';
+import { MINI_PLAYER_SPACE, todaySceneHeight } from '@/ui/todayLayout';
+import { useTyping } from '@/ui/useTyping';
+
+const SUN = 172;
+const NOTE_DELAY = 1000;
+/** How far the sun's centre sits above the bottom of the scene, by mood. */
+const SUN_ABOVE = [8, 54, 102, 158, 198];
+
+export default function Today() {
+  const { today } = useData();
+  return (
+    <TabScreen>
+      <Day key={today} />
+    </TabScreen>
+  );
+}
+
+function Day() {
+  const { today, checkIns, current, downloaded } = useData();
+  const [editing, setEditing] = useState(false);
+  const saved = checkIns.get(today);
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const typing = useTyping(scroll);
+  const { track } = useAudio();
+  const sceneHeight = todaySceneHeight({ height, top: insets.top, typing, playing: !!track });
+
+  const making = current && !downloaded && current.status !== 'FAILED';
+  const ready = current?.status === 'COMPLETED' && downloaded;
+  const mode = editing || !(making || ready) ? 'check-in' : making ? 'making' : 'ready';
+  const title = { 'check-in': 'How are you feeling?', making: 'Making your meditation', ready: 'Your meditation is ready' }[mode];
+  // Until a mood is picked the sun waits in the middle.
+  const mood = saved?.mood ?? 3;
+
+  return (
+    <ScrollView
+      ref={scroll}
+      style={{ backgroundColor: color.cream }}
+      contentContainerStyle={{ flexGrow: 1 }}
+      bounces={false}
+      automaticallyAdjustKeyboardInsets
+      contentInsetAdjustmentBehavior="never"
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
+    >
+      <Sky mood={mood} height={sceneHeight} bare={typing} />
+      <View style={[styles.header, { top: insets.top + 6 }]}>
+        <T as="small">{longDay(today)}</T>
+        <T as="title" numberOfLines={1} adjustsFontSizeToFit style={mode === 'check-in' ? undefined : { fontSize: 30 }}>
+          {title}
+        </T>
+      </View>
+      <View style={[styles.panel, { paddingBottom: insets.bottom + 16 + (track ? MINI_PLAYER_SPACE : 0) }]}>
+        {mode === 'check-in' ? <CheckInForm saved={saved} onDone={editing ? () => setEditing(false) : undefined} /> : mode === 'making' ? <Making onEdit={() => setEditing(true)} /> : <Ready onEdit={() => setEditing(true)} />}
+      </View>
+    </ScrollView>
+  );
+}
+
+function Sky({ mood, height, bare }: { mood: number; height: number; bare: boolean }) {
+  const { width } = useWindowDimensions();
+  const still = useReducedMotion();
+  const at = useSharedValue(mood);
+  useEffect(() => {
+    at.value = still ? mood : withTiming(mood, { duration: 700 });
+  }, [at, mood, still]);
+
+  const sky = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(at.value, [1, 2, 3, 4, 5], moods.map((m) => m.sky)) }));
+  const sun = useAnimatedStyle(() => {
+    const i = Math.min(3, Math.floor(at.value - 1));
+    const above = SUN_ABOVE[i] + (SUN_ABOVE[i + 1] - SUN_ABOVE[i]) * (at.value - 1 - i);
+    return { transform: [{ translateY: height - above - SUN / 2 }] };
+  });
+
+  return (
+    <Animated.View style={[{ height, overflow: 'hidden' }, sky]}>
+      {!bare && <Animated.View style={[styles.sun, { left: width / 2 - SUN / 2 }, sun]} />}
+      <Hill top={height - (bare ? 24 : 58)} height={80} />
+      {!bare && <Figure width={168} mood={mood} style={{ position: 'absolute', left: width / 2 - 84, top: height - 208 }} />}
+    </Animated.View>
+  );
+}
+
+function CheckInForm({ saved, onDone }: { saved?: CheckIn; onDone?: () => void }) {
+  const { today, online, current, trouble, saveCheckIn, create } = useData();
+  const { premium } = useApp();
+  const [notes, setNotes] = useState(saved?.notes ?? '');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const mood = saved?.mood ?? null;
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+
+  // What is typed saves itself after a pause, and at once when leaving.
+  const typed = useRef<{ notes: string; mood: number | null } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const flush = useRef(() => {});
+  flush.current = () => {
+    clearTimeout(timer.current);
+    if (typed.current) saveCheckIn({ day: today, ...typed.current });
+    typed.current = null;
+  };
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => s !== 'active' && flush.current());
+    return () => {
+      sub.remove();
+      flush.current();
+    };
+  }, []);
+
+  // A copy from the server can arrive after the screen opens. Take it unless someone has started typing.
+  const [seen, setSeen] = useState(saved?.notes ?? '');
+  if (saved && saved.notes !== seen) {
+    setSeen(saved.notes);
+    if (notes === seen) setNotes(saved.notes);
+  }
+
+  const write = (text: string) => {
+    setNotes(text);
+    setProblem(null);
+    typed.current = { notes: text, mood };
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => flush.current(), NOTE_DELAY);
+  };
+  const pick = (value: number) => {
+    clearTimeout(timer.current);
+    typed.current = null;
+    saveCheckIn({ day: today, notes, mood: value });
+  };
+
+  const make = async () => {
+    flush.current();
+    const block = creationBlock({ online, premium, notes, session: current });
+    if (block === 'notes') {
+      setProblem('Write a line or two about your day first. Your meditation is made from it.');
+      return input.current?.focus();
+    }
+    if (block === 'premium') return router.push('/plans');
+    if (block === 'offline') return setProblem('Connect to the internet to make your meditation. Your check-in is saved.');
+    if (block) return;
+    Keyboard.dismiss();
+    setBusy(true);
+    try {
+      await create({ day: today, notes, mood });
+    } catch (e: any) {
+      setProblem(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={{ gap: 14 }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Mood" style={styles.moods}>
+        {moods.map((m) => (
+          <Pressable
+            key={m.value}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: mood === m.value }}
+            accessibilityLabel={m.label}
+            onPress={() => pick(m.value)}
+            style={styles.mood}
+          >
+            <View style={[styles.ring, mood === m.value && { borderColor: color.ink }]}>
+              <Stamp mood={m.value} size={46} />
+            </View>
+            <T as="tiny" bold={mood === m.value} maxFontSizeMultiplier={1.2} numberOfLines={1}>
+              {m.label}
+            </T>
+          </Pressable>
+        ))}
+      </View>
+      <View style={{ gap: 8 }}>
+        <T as="label">What’s been happening?</T>
+        <TextInput
+          ref={input}
+          accessibilityLabel="What’s been happening?"
+          value={notes}
+          onChangeText={write}
+          onBlur={() => flush.current()}
+          multiline
+          maxFontSizeMultiplier={1.6}
+          placeholder="Your day, your thoughts, anything on your mind"
+          placeholderTextColor="#6B7060"
+          style={[styles.note, noOutline]}
+        />
+      </View>
+      {current?.status === 'FAILED' && !problem ? <Problem>Your meditation couldn’t be made this time. Your check-in is saved, so you can try again.</Problem> : null}
+      <Problem>{problem ?? trouble}</Problem>
+      {onDone ? (
+        <Button label="Done" onPress={() => (flush.current(), onDone())} />
+      ) : (
+        <Button label={current?.status === 'FAILED' ? 'Try again' : 'Create my meditation'} busy={busy} onPress={make} />
+      )}
+    </View>
+  );
+}
+
+function Making({ onEdit }: { onEdit: () => void }) {
+  const { current, online, trouble } = useData();
+  const downloading = current?.status === 'COMPLETED';
+  return (
+    <View style={{ gap: 6 }}>
+      <T>
+        {!online
+          ? 'You’re offline. Your meditation will arrive once you’re connected again.'
+          : downloading
+            ? 'It’s finished. Saving it to your phone now.'
+            : 'It’s being written and recorded from today’s check-in, which takes a few minutes. You can leave the app and come back.'}
+      </T>
+      <Problem>{trouble}</Problem>
+      <View style={styles.between}>
+        <TextButton label="Try a breathing exercise" onPress={() => router.navigate('/breathe')} />
+        <TextButton label="View check-in" onPress={onEdit} />
+      </View>
+      <Week />
+    </View>
+  );
+}
+
+function Ready({ onEdit }: { onEdit: () => void }) {
+  const { current } = useData();
+  const { play, problem, loading } = useAudio();
+  return (
+    <View style={{ gap: 6 }}>
+      <Button
+        label="Play"
+        busy={loading}
+        icon={<Icon name="play" size={18} tint={color.white} />}
+        onPress={() => {
+          play(current!);
+          router.push('/player');
+        }}
+      />
+      <Problem>{problem}</Problem>
+      <View style={styles.between}>
+        <T as="small" tint={color.mute} style={{ flexShrink: 1 }}>
+          Made from today’s check-in
+        </T>
+        <TextButton label="Edit check-in" onPress={onEdit} />
+      </View>
+      <Week />
+    </View>
+  );
+}
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEK_SUN_Y = [74, 62, 47, 31, 16];
+
+/** The last seven days as suns over one hill. */
+function Week() {
+  const { today, checkIns } = useData();
+  const { width } = useWindowDimensions();
+  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  const moodFor = (d: string) => moods.find((m) => m.value === checkIns.get(d)?.mood);
+  const step = (width - 40) / 7;
+  const name = (d: string) => (d === today ? 'Today' : DAY_NAMES[dayFromKey(d).getDay()]);
+  return (
+    <View style={{ gap: 6 }}>
+      <T as="label">Your week</T>
+      <View accessible accessibilityLabel={`Your week. ${days.map((d) => `${name(d)}, ${moodFor(d)?.label.toLowerCase() ?? 'no check-in'}`).join('. ')}`}>
+        <Svg width={width} height={92} style={{ marginHorizontal: -20 }}>
+          {days.map((d, i) => {
+            const m = moodFor(d);
+            return m ? <Circle key={d} cx={20 + step * (i + 0.5)} cy={WEEK_SUN_Y[m.value - 1]} r={16} fill={color.sun} /> : null;
+          })}
+          <Path d={`M0 68Q${width / 2} 52 ${width} 68V92H0Z`} fill={color.hill} />
+        </Svg>
+        <View style={{ flexDirection: 'row', paddingTop: 6 }}>
+          {days.map((d) => (
+            <T key={d} as="tiny" center bold={d === today} tint={d === today ? color.ink : color.mute} maxFontSizeMultiplier={1.1} style={{ width: step }}>
+              {name(d)}
+            </T>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { position: 'absolute', left: 20, right: 20, gap: 3 },
+  sun: { position: 'absolute', top: 0, width: SUN, height: SUN, borderRadius: SUN / 2, backgroundColor: color.sun },
+  panel: { flexGrow: 1, backgroundColor: color.cream, paddingHorizontal: 20, paddingTop: 18 },
+  moods: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: -6 },
+  mood: { width: 68, alignItems: 'center', gap: 6 },
+  ring: { padding: 3, borderRadius: 30, borderWidth: 2.5, borderColor: 'transparent' },
+  note: { minHeight: 84, maxHeight: 180, borderRadius: 18, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 13, backgroundColor: color.paper, color: color.ink, fontSize: 17, lineHeight: 24, textAlignVertical: 'top' },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+});

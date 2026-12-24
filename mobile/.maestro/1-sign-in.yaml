@@ -1,0 +1,24 @@
+# Starts fresh and signs in. The other flows carry on from here.
+appId: com.lucen.ios
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil: { visible: 'Welcome to Lucen', timeout: 60000 }
+- takeScreenshot: shots/01-welcome
+- tapOn: 'Next'
+- tapOn: 'Next'
+- takeScreenshot: shots/02-reminder
+- tapOn: 'Not now'
+- tapOn: 'Email'
+- inputText: 'alex@example.com'
+- tapOn: 'Password'
+- inputText: 'Abcdef1!'
+- takeScreenshot: shots/03-sign-in
+- tapOn: 'Sign in'
+# iOS offers to save the password, a while after the app has moved on.
+- extendedWaitUntil: { visible: 'Not Now', timeout: 40000, optional: true }
+- tapOn: { text: 'Not Now', optional: true }
+- extendedWaitUntil: { visible: 'How are you feeling\?', timeout: 20000 }
+- waitForAnimationToEnd
+- takeScreenshot: shots/04-today

@@ -1,0 +1,29 @@
+# Starts a trial, checks in, then makes and plays a meditation.
+appId: com.lucen.ios
+---
+- launchApp
+- extendedWaitUntil: { visible: 'Settings', timeout: 60000 }
+- tapOn: { text: 'Settings', index: 0 }
+- tapOn: 'See plans'
+- extendedWaitUntil: { visible: 'Start free trial', timeout: 10000 }
+- takeScreenshot: shots/10-plans
+- tapOn: 'Start free trial'
+- tapOn: { text: 'Today', index: 0 }
+- tapOn: 'Good'
+- tapOn: 'What’s been happening\? Your day.*'
+- inputText: 'A walk at lunch helped.'
+- takeScreenshot: shots/11-typing
+- tapOn: 'Create my meditation'
+- extendedWaitUntil: { visible: 'Making your meditation', timeout: 10000 }
+- takeScreenshot: shots/12-making
+- tapOn: { text: "Allow|Don.t Allow", optional: true }
+- extendedWaitUntil: { visible: 'Your meditation is ready', timeout: 40000 }
+- tapOn: 'Play'
+- extendedWaitUntil: { visible: 'Pause', timeout: 10000 }
+- takeScreenshot: shots/13-player
+- tapOn: 'Close player'
+- waitForAnimationToEnd
+- takeScreenshot: shots/14-mini-player
+- tapOn: 'Edit check-in'
+- waitForAnimationToEnd
+- takeScreenshot: shots/15-check-in-while-playing
