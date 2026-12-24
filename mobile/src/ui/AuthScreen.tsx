@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef, type PropsWithChildren } from 'react';
-import { Keyboard, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useRef, type ComponentRef, type PropsWithChildren } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { sceneHeight } from './authLayout';
@@ -8,30 +8,17 @@ import { Icon } from './icons';
 import { RoundButton, T } from './kit';
 import { Figure, Hill } from './scene';
 import { color, moods, type Mood } from './theme';
+import { useTyping } from './useTyping';
 
 /** The same horizon as Today, a little shorter to leave room for a form. */
 export function AuthScreen({ title, message, mood = 4, tall, back = true, children }: PropsWithChildren<{ title: string; message?: string; mood?: Mood; tall?: boolean; back?: boolean }>) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [typing, setTyping] = useState(false);
+  const typing = useTyping(tall ? scroll : undefined);
   const scene = sceneHeight({ height, top: insets.top, tall: !!tall, typing });
   const figure = typing ? 62 : tall ? 190 : 124;
   const ground = scene - (typing ? 26 : 58);
-
-  useEffect(() => {
-    const shown = Keyboard.addListener('keyboardWillShow', (e) => {
-      Keyboard.scheduleLayoutAnimation(e);
-      setTyping(true);
-    });
-    // The short form fits once the horizon has sunk, so undo the scroll iOS made for the taller one.
-    const settled = Keyboard.addListener('keyboardDidShow', () => tall && scroll.current?.scrollTo({ y: 0 }));
-    const hidden = Keyboard.addListener('keyboardWillHide', (e) => {
-      Keyboard.scheduleLayoutAnimation(e);
-      setTyping(false);
-    });
-    return () => [shown, settled, hidden].forEach((listener) => listener.remove());
-  }, [tall]);
 
   return (
     <ScrollView

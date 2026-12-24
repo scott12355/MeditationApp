@@ -17,6 +17,7 @@ import { MINI_PLAYER_SPACE } from '@/ui/MiniPlayer';
 import { Figure, Hill, Stamp } from '@/ui/scene';
 import { TabScreen } from '@/ui/TabScreen';
 import { color, moods } from '@/ui/theme';
+import { useTyping } from '@/ui/useTyping';
 
 const SUN = 172;
 const NOTE_DELAY = 1000;
@@ -38,7 +39,10 @@ function Day() {
   const saved = checkIns.get(today);
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const sceneHeight = Math.max(330, Math.min(470, height - 424));
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const typing = useTyping(scroll);
+  // Only a strip of sky while someone writes, so the note and its button stay above the keyboard.
+  const sceneHeight = typing ? insets.top + 104 : Math.max(330, Math.min(470, height - 424));
 
   const making = current && !downloaded && current.status !== 'FAILED';
   const ready = current?.status === 'COMPLETED' && downloaded;
@@ -49,6 +53,7 @@ function Day() {
 
   return (
     <ScrollView
+      ref={scroll}
       style={{ backgroundColor: color.cream }}
       contentContainerStyle={{ flexGrow: 1 }}
       bounces={false}
@@ -57,7 +62,7 @@ function Day() {
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
     >
-      <Sky mood={mood} height={sceneHeight} />
+      <Sky mood={mood} height={sceneHeight} bare={typing} />
       <View style={[styles.header, { top: insets.top + 6 }]}>
         <T as="small">{longDay(today)}</T>
         <T as="title" numberOfLines={1} adjustsFontSizeToFit style={mode === 'check-in' ? undefined : { fontSize: 30 }}>
@@ -71,7 +76,7 @@ function Day() {
   );
 }
 
-function Sky({ mood, height }: { mood: number; height: number }) {
+function Sky({ mood, height, bare }: { mood: number; height: number; bare: boolean }) {
   const { width } = useWindowDimensions();
   const still = useReducedMotion();
   const at = useSharedValue(mood);
@@ -88,9 +93,9 @@ function Sky({ mood, height }: { mood: number; height: number }) {
 
   return (
     <Animated.View style={[{ height, overflow: 'hidden' }, sky]}>
-      <Animated.View style={[styles.sun, { left: width / 2 - SUN / 2 }, sun]} />
-      <Hill top={height - 58} height={80} />
-      <Figure width={168} mood={mood} style={{ position: 'absolute', left: width / 2 - 84, top: height - 208 }} />
+      {!bare && <Animated.View style={[styles.sun, { left: width / 2 - SUN / 2 }, sun]} />}
+      <Hill top={height - (bare ? 24 : 58)} height={80} />
+      {!bare && <Figure width={168} mood={mood} style={{ position: 'absolute', left: width / 2 - 84, top: height - 208 }} />}
     </Animated.View>
   );
 }

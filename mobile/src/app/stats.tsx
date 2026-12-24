@@ -45,9 +45,7 @@ export default function Stats() {
         </View>
         <View accessible accessibilityLabel={`${s.week} sessions this week. The goal is ${WEEK_GOAL}.`}>
           <Svg width={w} height={104}>
-            {week.map((d, i) => (
-              <Circle key={d} cx={step * (i + 0.5)} cy={practised.has(d) ? 40 : 82} r={15} fill={practised.has(d) ? color.sun : '#5B86A6'} />
-            ))}
+            {week.map((d, i) => practised.has(d) && <Circle key={d} cx={step * (i + 0.5)} cy={40} r={15} fill={color.sun} />)}
             <Path d={`M0 74Q${w / 2} 56 ${w} 74V104H0Z`} fill={color.nightHill} />
           </Svg>
           <View style={styles.days}>
