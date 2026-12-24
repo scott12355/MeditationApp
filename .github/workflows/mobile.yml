@@ -34,13 +34,13 @@ jobs:
   ios:
     name: Build and tour on an iPhone simulator
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 90
     env:
       EXPO_PUBLIC_LUCEN_STAGE: test
       EXPO_PUBLIC_LUCEN_MOCK_URL: http://localhost:9099
       EXPO_NO_TELEMETRY: 1
       MAESTRO_CLI_NO_ANALYTICS: 1
-      MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 600000
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
