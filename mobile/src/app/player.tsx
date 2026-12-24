@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { longDay } from '@/lib/dates';
@@ -15,6 +16,15 @@ import { useLayout } from '@/ui/useLayout';
 
 /** The sun crosses the sky as the meditation plays: rising, overhead at halfway, then setting. */
 export default function Player() {
+  // Measures itself, because iOS stops measuring the screens behind a full-screen one when iPhone Duo opens or turns.
+  return (
+    <SafeAreaProvider>
+      <Sitting />
+    </SafeAreaProvider>
+  );
+}
+
+function Sitting() {
   const { track, loading, problem, toggle, skip } = useAudio();
   const { checkIns } = useData();
   const { playing, progress, position, duration } = usePlayback();

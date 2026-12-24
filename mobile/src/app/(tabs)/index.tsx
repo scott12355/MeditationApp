@@ -38,7 +38,8 @@ function Day() {
   const saved = checkIns.get(today);
   const { width, height, insets, wide, figure, sky, page } = useLayout();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const typing = useTyping(scroll);
+  const form = useRef<ComponentRef<typeof View>>(null);
+  const typing = useTyping(scroll, form);
   const { track } = useAudio();
   const scene = todayScene({ height, top: insets.top, bottom: insets.bottom, typing, playing: !!track, wide, figure });
 
@@ -83,7 +84,9 @@ function Day() {
           {/* Beside the scene, the question sits with its answers. */}
           {wide ? <View style={styles.beside}>{heading}</View> : null}
           <Tints value={wide ? onSky : onCream}>
-            {mode === 'check-in' ? <CheckInForm saved={saved} onDone={editing ? () => setEditing(false) : undefined} /> : mode === 'making' ? <Making onEdit={() => setEditing(true)} /> : <Ready onEdit={() => setEditing(true)} />}
+            <View ref={form} collapsable={false}>
+              {mode === 'check-in' ? <CheckInForm saved={saved} onDone={editing ? () => setEditing(false) : undefined} /> : mode === 'making' ? <Making onEdit={() => setEditing(true)} /> : <Ready onEdit={() => setEditing(true)} />}
+            </View>
           </Tints>
         </View>
       </ScrollView>

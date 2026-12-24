@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { breathAt, phaseLabel, techniques, totalSeconds } from '@/lib/breathing';
 import { minutesLabel } from '@/lib/format';
@@ -30,7 +31,12 @@ export default function BreathingSession() {
   const { premium } = useApp();
   const technique = techniques.find((t) => t.id === Number(id) && (!t.premium || premium)) ?? techniques[0];
   const [round, setRound] = useState(0);
-  return <Session key={round} technique={technique} onAgain={() => setRound(round + 1)} />;
+  // Measures itself, because iOS stops measuring the screens behind a full-screen one when iPhone Duo opens or turns.
+  return (
+    <SafeAreaProvider>
+      <Session key={round} technique={technique} onAgain={() => setRound(round + 1)} />
+    </SafeAreaProvider>
+  );
 }
 
 function Session({ technique, onAgain }: { technique: (typeof techniques)[number]; onAgain: () => void }) {
