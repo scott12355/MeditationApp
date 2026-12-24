@@ -51,6 +51,7 @@
   "scripts": {
     "start": "expo start",
     "ios": "expo run:ios",
+    "prebuild:ios": "expo prebuild --platform ios --no-clean --no-install && pod install --project-directory=ios",
     "web": "expo start --web",
     "build:web": "expo export -p web && node e2e/hostableAssets.mjs",
     "test": "jest",
