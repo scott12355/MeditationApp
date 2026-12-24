@@ -59,7 +59,8 @@ jobs:
         if: steps.app.outputs.cache-hit != 'true'
         run: |
           npm run prebuild:ios
-          git diff --exit-code -- ios || { echo "::error::Run 'npm run prebuild:ios' on a Mac and commit mobile/ios"; exit 1; }
+          # Checksums and the last line of Podfile.lock depend on the CocoaPods version, not on the app.
+          git diff --exit-code -I '^  [^ ].*: [0-9a-f]{40}$' -I '^COCOAPODS: ' -- ios || { echo "::error::Run 'npm run prebuild:ios' on a Mac and commit mobile/ios"; exit 1; }
       - name: Build
         if: steps.app.outputs.cache-hit != 'true'
         run: |
