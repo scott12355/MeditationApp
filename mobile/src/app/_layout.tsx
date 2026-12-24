@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, type PropsWithChildren } from 'react';
 
+import { useScreenCounts } from '@/platform/analytics';
 import { AppProvider, useApp } from '@/state/app';
 import { AudioProvider } from '@/state/audio';
 import { DataProvider } from '@/state/data';
@@ -37,6 +38,7 @@ function Screens() {
   useEffect(() => {
     if (show) SplashScreen.hide();
   }, [show]);
+  useScreenCounts(show);
   if (!show) return null;
 
   const signedIn = !!profile;

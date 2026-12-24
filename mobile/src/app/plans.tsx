@@ -5,6 +5,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { config } from '@/config';
+import { analytics } from '@/platform/analytics';
 import { shop } from '@/platform/purchases';
 import type { Plan } from '@/platform/shop';
 import { useApp } from '@/state/app';
@@ -57,7 +58,11 @@ export default function Plans() {
     }
   };
   const buy = () =>
-    attempt(async () => ((await shop.buy(plan!.id)) === 'pending' ? 'Your purchase is waiting for approval. Lucen+ will switch on once it goes through.' : null));
+    attempt(async () => {
+      const result = await shop.buy(plan!.id);
+      if (result === 'bought') analytics.track('subscribed', { plan: plan!.period, trial: !!plan!.trial });
+      return result === 'pending' ? 'Your purchase is waiting for approval. Lucen+ will switch on once it goes through.' : null;
+    });
   const restore = () => attempt(async () => ((await shop.restore()) ? null : 'We couldn’t find a Lucen+ subscription on this Apple Account.'));
 
   return (

@@ -25,7 +25,7 @@ export default function Settings() {
 }
 
 function Options() {
-  const { premium, reminder, setReminder, signOut } = useApp();
+  const { premium, reminder, setReminder, shareUsage, setShareUsage, signOut } = useApp();
   const profile = useProfile();
   const { track } = useAudio();
   const { insets, column } = useLayout();
@@ -70,7 +70,7 @@ function Options() {
 
       <Group>
         <Row first label="Daily reminder">
-          <Switch style={{ alignSelf: 'center' }} accessibilityLabel="Daily reminder" value={reminder.on} onValueChange={switchReminder} trackColor={{ true: color.green, false: '#CFCAB0' }} {...(Platform.OS === 'web' && { activeThumbColor: color.white, thumbColor: color.white })} />
+          <Switch style={{ alignSelf: 'center' }} accessibilityLabel="Daily reminder" value={reminder.on} onValueChange={switchReminder} {...switchColors} />
         </Row>
         {reminder.on && (
           <Row label="Time">
@@ -85,6 +85,17 @@ function Options() {
         </View>
       )}
 
+      <View style={{ gap: 8 }}>
+        <Group>
+          <Row first label="Share anonymous usage">
+            <Switch style={{ alignSelf: 'center' }} accessibilityLabel="Share anonymous usage" value={shareUsage} onValueChange={setShareUsage} {...switchColors} />
+          </Row>
+        </Group>
+        <T as="small" tint={color.mute} style={{ paddingHorizontal: 18 }}>
+          Counts which screens and exercises get used, to help improve Lucen. Your moods, notes and account are never included.
+        </T>
+      </View>
+
       <Group>
         <Row first label="Privacy Policy" onPress={() => WebBrowser.openBrowserAsync(config.privacyUrl)} />
         <Row label="Terms and Conditions" onPress={() => WebBrowser.openBrowserAsync(config.termsUrl)} />
@@ -96,6 +107,8 @@ function Options() {
     </ScrollView>
   );
 }
+
+const switchColors = { trackColor: { true: color.green, false: '#CFCAB0' }, ...(Platform.OS === 'web' && { activeThumbColor: color.white, thumbColor: color.white }) };
 
 const styles = StyleSheet.create({
   plus: { position: 'absolute', left: 20, top: 16, width: 190, gap: 3 },

@@ -4,11 +4,13 @@ const stages = {
     graphql: 'https://lhr6w6nilbfovmfs5lt77v7bx4.appsync-api.eu-west-1.amazonaws.com/graphql',
     poolId: 'eu-west-1_FDo9Q79jx',
     clientId: '1s3rs9l9ajae05vtkt656m2eog',
+    umami: null,
   },
   live: {
     graphql: 'https://f4dh5bnocvhj7p4vxdd3hol4ci.appsync-api.eu-west-1.amazonaws.com/graphql',
     poolId: 'eu-west-1_fhIlkXCTT',
     clientId: '2j5r5bt2qp3ft6hm6cksb8ioe2',
+    umami: { url: 'https://analytics.scott12355.uk', websiteId: '3ee1bae2-8db0-413d-8112-0e9edb035d22' },
   },
 };
 
@@ -20,7 +22,7 @@ const mockUrl = process.env.EXPO_PUBLIC_LUCEN_MOCK_URL || null;
 
 export const config = {
   ...stages[stage],
-  ...(mockUrl && { graphql: `${mockUrl}/graphql` }),
+  ...(mockUrl && { graphql: `${mockUrl}/graphql`, umami: null }),
   mockUrl,
   cognitoUrl: mockUrl ? `${mockUrl}/cognito` : undefined,
   revenueCatKey: 'appl_jOuHsNSjVHqUMcFuDJjBIqrePRv',
