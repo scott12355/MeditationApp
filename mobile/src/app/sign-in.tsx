@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { View, type TextInput } from 'react-native';
 
 import { emailProblem } from '@/lib/validation';
@@ -13,7 +13,7 @@ export default function SignIn() {
   const { signIn, cognito, sessionEnded } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const passwordField = useRef<TextInput>(null);
+  const passwordField = useRef<ComponentRef<typeof TextInput>>(null);
   const { busy, problem, setProblem, attempt } = useAttempt();
 
   const submit = () => {
