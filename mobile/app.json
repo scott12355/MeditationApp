@@ -12,6 +12,11 @@
       "web"
     ],
     "ios": {
+      "icon": {
+        "light": "./assets/icon.png",
+        "dark": "./assets/icon-dark.png",
+        "tinted": "./assets/icon-tinted.png"
+      },
       "bundleIdentifier": "com.lucen.ios",
       "appleTeamId": "AB3X6W384R",
       "buildNumber": "1",

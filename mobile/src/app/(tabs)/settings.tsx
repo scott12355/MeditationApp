@@ -10,7 +10,7 @@ import { useApp, useProfile } from '@/state/app';
 import { useAudio } from '@/state/audio';
 import { confirm } from '@/ui/confirm';
 import { Button, Group, Row, T, TextButton } from '@/ui/kit';
-import { MINI_PLAYER_SPACE } from '@/ui/MiniPlayer';
+import { MINI_PLAYER_SPACE } from '@/ui/todayLayout';
 import { PlusScene } from '@/ui/PlusScene';
 import { TabScreen } from '@/ui/TabScreen';
 import { TimePicker } from '@/ui/TimePicker';

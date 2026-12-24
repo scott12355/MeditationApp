@@ -9,7 +9,7 @@ import { useAudio } from '@/state/audio';
 import { useData } from '@/state/data';
 import { Icon } from '@/ui/icons';
 import { Problem, RoundButton, T } from '@/ui/kit';
-import { MINI_PLAYER_SPACE } from '@/ui/MiniPlayer';
+import { MINI_PLAYER_SPACE } from '@/ui/todayLayout';
 import { Stamp } from '@/ui/scene';
 import { TabScreen } from '@/ui/TabScreen';
 import { color, moodOf } from '@/ui/theme';

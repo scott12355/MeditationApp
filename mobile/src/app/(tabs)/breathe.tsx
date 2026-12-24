@@ -12,7 +12,7 @@ import { useData } from '@/state/data';
 import { breathHill } from '@/ui/breathHill';
 import { Icon } from '@/ui/icons';
 import { Button, T } from '@/ui/kit';
-import { MINI_PLAYER_SPACE } from '@/ui/MiniPlayer';
+import { MINI_PLAYER_SPACE } from '@/ui/todayLayout';
 import { TabScreen } from '@/ui/TabScreen';
 import { color } from '@/ui/theme';
 

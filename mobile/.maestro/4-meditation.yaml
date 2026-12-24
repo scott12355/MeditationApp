@@ -24,3 +24,6 @@ appId: com.lucen.ios
 - tapOn: 'Close player'
 - waitForAnimationToEnd
 - takeScreenshot: shots/14-mini-player
+- tapOn: 'Edit check-in'
+- waitForAnimationToEnd
+- takeScreenshot: shots/15-check-in-while-playing

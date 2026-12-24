@@ -10,8 +10,6 @@ import { RoundButton, T } from './kit';
 import { Stamp } from './scene';
 import { color } from './theme';
 
-export const MINI_PLAYER_SPACE = 78;
-
 /** Stays above the tab bar while a meditation is loaded. */
 export function MiniPlayer() {
   const { track, toggle, loading } = useAudio();

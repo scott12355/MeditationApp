@@ -13,10 +13,10 @@ import { useAudio } from '@/state/audio';
 import { useData } from '@/state/data';
 import { Icon } from '@/ui/icons';
 import { Button, noOutline, Problem, T, TextButton } from '@/ui/kit';
-import { MINI_PLAYER_SPACE } from '@/ui/MiniPlayer';
 import { Figure, Hill, Stamp } from '@/ui/scene';
 import { TabScreen } from '@/ui/TabScreen';
 import { color, moods } from '@/ui/theme';
+import { MINI_PLAYER_SPACE, todaySceneHeight } from '@/ui/todayLayout';
 import { useTyping } from '@/ui/useTyping';
 
 const SUN = 172;
@@ -41,8 +41,8 @@ function Day() {
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const typing = useTyping(scroll);
-  // Only a strip of sky while someone writes, so the note and its button stay above the keyboard.
-  const sceneHeight = typing ? insets.top + 104 : Math.max(330, Math.min(470, height - 424));
+  const { track } = useAudio();
+  const sceneHeight = todaySceneHeight({ height, top: insets.top, typing, playing: !!track });
 
   const making = current && !downloaded && current.status !== 'FAILED';
   const ready = current?.status === 'COMPLETED' && downloaded;
@@ -69,7 +69,7 @@ function Day() {
           {title}
         </T>
       </View>
-      <View style={[styles.panel, { paddingBottom: insets.bottom + 16 }]}>
+      <View style={[styles.panel, { paddingBottom: insets.bottom + 16 + (track ? MINI_PLAYER_SPACE : 0) }]}>
         {mode === 'check-in' ? <CheckInForm saved={saved} onDone={editing ? () => setEditing(false) : undefined} /> : mode === 'making' ? <Making onEdit={() => setEditing(true)} /> : <Ready onEdit={() => setEditing(true)} />}
       </View>
     </ScrollView>
@@ -269,13 +269,12 @@ const WEEK_SUN_Y = [74, 62, 47, 31, 16];
 function Week() {
   const { today, checkIns } = useData();
   const { width } = useWindowDimensions();
-  const { track } = useAudio();
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const moodFor = (d: string) => moods.find((m) => m.value === checkIns.get(d)?.mood);
   const step = (width - 40) / 7;
   const name = (d: string) => (d === today ? 'Today' : DAY_NAMES[dayFromKey(d).getDay()]);
   return (
-    <View style={{ gap: 6, paddingBottom: track ? MINI_PLAYER_SPACE : 0 }}>
+    <View style={{ gap: 6 }}>
       <T as="label">Your week</T>
       <View accessible accessibilityLabel={`Your week. ${days.map((d) => `${name(d)}, ${moodFor(d)?.label.toLowerCase() ?? 'no check-in'}`).join('. ')}`}>
         <Svg width={width} height={92} style={{ marginHorizontal: -20 }}>
