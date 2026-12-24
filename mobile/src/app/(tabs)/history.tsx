@@ -9,11 +9,12 @@ import { useData } from '@/state/data';
 import { Icon } from '@/ui/icons';
 import { Problem, RoundButton, T } from '@/ui/kit';
 import { MINI_PLAYER_SPACE } from '@/ui/todayLayout';
-import { Stamp } from '@/ui/scene';
+import { Hill, Stamp } from '@/ui/scene';
 import { TabScreen } from '@/ui/TabScreen';
 import { color, moodOf } from '@/ui/theme';
 import { sides, useLayout } from '@/ui/useLayout';
 
+const SUN = 190;
 const HEADS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function History() {
@@ -27,7 +28,7 @@ export default function History() {
 function Calendar() {
   const { today, checkIns, meditations, refresh } = useData();
   const { track, play, problem } = useAudio();
-  const { insets, wide, sky, page } = useLayout();
+  const { height, insets, wide, sky, page } = useLayout();
   const [day, setDay] = useState(today);
   const [month, setMonth] = useState(today.slice(0, 7));
   const [refreshing, setRefreshing] = useState(false);
@@ -48,8 +49,17 @@ function Calendar() {
   const big = cell >= 62;
   const cellHeight = big ? 72 : 59;
 
+  // The day someone taps, full size: the same sky, sun and hill as its stamp.
+  const ground = height * 0.74;
+  const scene = (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {mood && <View style={[styles.sun, { left: page.paddingLeft + page.content / 2 - SUN / 2, top: ground - (29 - mood.stampY) * 9 - SUN / 2 }]} />}
+      <Hill top={ground} width={page.width} height={height - ground} fill={mood ? color.hill : '#CBC6A6'} />
+    </View>
+  );
+
   const below = (
-    <View style={[styles.panel, sides(page), wide && { paddingTop: insets.top + 6 }, { backgroundColor: mood?.sky ?? '#E3DEC2', paddingBottom: insets.bottom + 20 + (track ? MINI_PLAYER_SPACE : 0) }]}>
+    <View style={[styles.panel, sides(page), wide && { paddingTop: insets.top + 6 }, { backgroundColor: wide ? 'transparent' : (mood?.sky ?? '#E3DEC2'), paddingBottom: insets.bottom + 20 + (track ? MINI_PLAYER_SPACE : 0) }]}>
       <View style={styles.head}>
         <View style={{ flex: 1 }}>
           <T as="heading">{day === today ? 'Today' : longDay(day)}</T>
@@ -143,7 +153,14 @@ function Calendar() {
 
         {wide ? null : below}
       </ScrollView>
-      {wide ? <ScrollView contentInsetAdjustmentBehavior="never" style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>{below}</ScrollView> : null}
+      {wide ? (
+        <View style={{ flex: 1, backgroundColor: mood?.sky ?? '#E3DEC2' }}>
+          {scene}
+          <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={{ flexGrow: 1 }}>
+            {below}
+          </ScrollView>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -153,6 +170,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingTop: 10, paddingBottom: 8 },
   ring: { padding: 2, borderRadius: 26, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', width: 8, height: 8, borderRadius: 4, backgroundColor: color.ink },
+  sun: { position: 'absolute', width: SUN, height: SUN, borderRadius: SUN / 2, backgroundColor: color.sun },
   panel: { flexGrow: 1, paddingVertical: 20, gap: 8 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   play: { height: 46, paddingLeft: 15, paddingRight: 18, borderRadius: 23, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: color.green },

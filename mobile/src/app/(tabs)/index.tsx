@@ -36,11 +36,11 @@ function Day() {
   const { today, checkIns, current, downloaded } = useData();
   const [editing, setEditing] = useState(false);
   const saved = checkIns.get(today);
-  const { width, height, insets, wide, roomy, sky, page } = useLayout();
+  const { width, height, insets, wide, figure, sky, page } = useLayout();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const typing = useTyping(scroll);
   const { track } = useAudio();
-  const scene = todayScene({ height, top: insets.top, bottom: insets.bottom, typing, playing: !!track, wide, roomy });
+  const scene = todayScene({ height, top: insets.top, bottom: insets.bottom, typing, playing: !!track, wide, figure });
 
   const making = current && !downloaded && current.status !== 'FAILED';
   const ready = current?.status === 'COMPLETED' && downloaded;
@@ -49,15 +49,18 @@ function Day() {
   // Until a mood is picked the sun waits in the middle.
   const mood = saved?.mood ?? 3;
 
+  const heading = (
+    <>
+      <T as="small">{longDay(today)}</T>
+      <T as="title" numberOfLines={1} adjustsFontSizeToFit style={mode === 'check-in' ? undefined : { fontSize: 30 }}>
+        {title}
+      </T>
+    </>
+  );
   const above = (
     <View style={wide ? StyleSheet.absoluteFill : undefined}>
       <Sky mood={mood} {...scene} top={insets.top} width={width} centre={sky.centre} bare={typing && !wide} />
-      <View style={[styles.header, { top: insets.top + 6, width: sky.width }, sides(sky)]}>
-        <T as="small">{longDay(today)}</T>
-        <T as="title" numberOfLines={1} adjustsFontSizeToFit style={mode === 'check-in' ? undefined : { fontSize: 30 }}>
-          {title}
-        </T>
-      </View>
+      {!wide && <View style={[styles.header, { top: insets.top + 6, width: sky.width }, sides(sky)]}>{heading}</View>}
     </View>
   );
 
@@ -76,7 +79,9 @@ function Day() {
         keyboardShouldPersistTaps="handled"
       >
         {wide ? null : above}
-        <View style={[styles.panel, sides(page), wide ? { paddingTop: insets.top + 18 } : { flexGrow: 1, backgroundColor: color.cream }, { paddingBottom: insets.bottom + 16 + (track ? MINI_PLAYER_SPACE : 0) }]}>
+        <View style={[styles.panel, sides(page), wide ? { paddingTop: insets.top + 18 } : { flexGrow: 1, backgroundColor: color.cream }, { paddingBottom: Math.max(wide ? height - scene.ground : 0, insets.bottom + 16 + (track ? MINI_PLAYER_SPACE : 0)) }]}>
+          {/* Beside the scene, the question sits with its answers. */}
+          {wide ? <View style={styles.beside}>{heading}</View> : null}
           <Tints value={wide ? onSky : onCream}>
             {mode === 'check-in' ? <CheckInForm saved={saved} onDone={editing ? () => setEditing(false) : undefined} /> : mode === 'making' ? <Making onEdit={() => setEditing(true)} /> : <Ready onEdit={() => setEditing(true)} />}
           </Tints>
@@ -312,6 +317,7 @@ function Week() {
 
 const styles = StyleSheet.create({
   header: { position: 'absolute', left: 0, gap: 3 },
+  beside: { gap: 3, paddingBottom: 18 },
   sun: { position: 'absolute', top: 0, width: SUN, height: SUN, borderRadius: SUN / 2, backgroundColor: color.sun },
   panel: { paddingTop: 18 },
   card: { borderRadius: 26, overflow: 'hidden', backgroundColor: color.cream, padding: 18, paddingBottom: 14 },

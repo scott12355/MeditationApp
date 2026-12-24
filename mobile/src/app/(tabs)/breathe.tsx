@@ -31,7 +31,7 @@ function Exercises() {
   const { breathing } = useData();
   const { track } = useAudio();
   const [chosen, setChosen] = useState(techniques[0]);
-  const { height, insets, wide, sky, page } = useLayout();
+  const { width, height, insets, wide, sky, page } = useLayout();
   const { currentStreak } = useMemo(() => breathingStats(breathing), [breathing]);
 
   const locked = chosen.premium && !premium;
@@ -41,10 +41,12 @@ function Exercises() {
   const base = box - (wide ? 110 : 90);
   const inset = Math.max(30, sky.paddingLeft, sky.paddingRight);
   const { path, peak } = breathHill(chosen, { width: sky.width, inset, top: base - rise, base, floor: box + 72 });
+  const horizon = insets.top + 50 + base;
 
   return (
-    <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
-      <View style={[styles.panel, { paddingTop: insets.top + 6 }, wide && { width: sky.width }]}>
+    <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: wide ? color.night : color.cream }}>
+      {wide && <View style={{ position: 'absolute', left: 0, width, top: horizon, bottom: 0, backgroundColor: color.nightHill }} />}
+      <View style={[styles.panel, { paddingTop: insets.top + 6 }, wide && { width: sky.width, backgroundColor: 'transparent' }]}>
         <View style={[styles.top, sides(sky)]}>
           <T as="title" tint={color.white}>
             Breathe
@@ -85,27 +87,29 @@ function Exercises() {
       <ScrollView
         contentInsetAdjustmentBehavior="never"
         style={{ flex: 1 }}
-        contentContainerStyle={[sides(page), { paddingTop: wide ? insets.top + 6 : 6, paddingBottom: insets.bottom + 12 + (track ? MINI_PLAYER_SPACE : 0) }, wide && { flexGrow: 1, justifyContent: 'center' }]}
+        contentContainerStyle={[sides(page), { paddingTop: wide ? insets.top + 6 : 6, paddingBottom: Math.max(wide ? height - horizon + 8 : 0, insets.bottom + 12 + (track ? MINI_PLAYER_SPACE : 0)) }, wide && { flexGrow: 1, justifyContent: 'center' }]}
       >
         {techniques.map((t, i) => {
           const on = t.id === chosen.id;
           return (
-            <Pressable key={t.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setChosen(t)} style={[styles.row, i > 0 && styles.rule]}>
+            <Pressable key={t.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setChosen(t)} style={[styles.row, i > 0 && styles.rule, wide && { borderTopColor: 'rgba(255,255,255,0.16)' }]}>
               <Svg width={58} height={30}>
-                <Path d={breathHill(t, { width: 58, inset: 2, top: 3, base: 27, floor: 30 }).path} fill={on ? color.night : '#8FA9B8'} />
+                <Path d={breathHill(t, { width: 58, inset: 2, top: 3, base: 27, floor: 30 }).path} fill={wide ? (on ? color.sun : color.nightHill) : on ? color.night : '#8FA9B8'} />
               </Svg>
               <View style={{ flex: 1 }}>
-                <T bold={on}>{t.name}</T>
-                <T as="small" tint={color.mute}>
+                <T bold={on} tint={wide ? color.white : color.ink}>
+                  {t.name}
+                </T>
+                <T as="small" tint={wide ? '#D5E0E8' : color.mute}>
                   {t.summary}
                 </T>
               </View>
               {t.premium && !premium ? (
-                <T as="small" bold tint={color.green}>
+                <T as="small" bold tint={wide ? color.sun : color.green}>
                   Lucen+
                 </T>
               ) : on ? (
-                <Icon name="check" size={20} tint={color.green} />
+                <Icon name="check" size={20} tint={wide ? color.sun : color.green} />
               ) : null}
             </Pressable>
           );

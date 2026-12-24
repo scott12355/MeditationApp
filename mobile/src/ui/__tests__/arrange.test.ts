@@ -41,3 +41,10 @@ test.each([
   expect(a.page.paddingLeft + a.page.content + a.page.paddingRight).toBe(a.page.width);
   expect(a.column.paddingLeft + a.column.content + a.column.paddingRight).toBe(width);
 });
+
+test('the figure grows with the sky, and stays as it was on an iPhone', () => {
+  const figure = (width: number, height: number) => arrange({ width, height, ...none }).figure;
+  expect(figure(402, 874)).toBeNull();
+  expect(figure(1210, 834)).toBeGreaterThan(figure(951, 669)!);
+  expect(figure(951, 669)).toBeGreaterThan(200);
+});

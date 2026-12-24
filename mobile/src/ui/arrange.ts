@@ -25,5 +25,8 @@ export function arrange({ width, height, left, right }: { width: number; height:
     ? { width: half, centre: (left + half) / 2, ...column(half, left, 0) }
     : { width, centre: left + usable / 2, ...column(width, left, right) };
   const page = wide ? { left: half, width: half, ...column(half, 0, right) } : { left: 0, width, ...column(width, left, right) };
-  return { wide, roomy: usable >= 600, sky, page, column: column(width, left, right) };
+  const roomy = usable >= 600;
+  /** The figure is what people come to sit with, so it grows with the sky around it. */
+  const figure = wide ? Math.min(320, Math.round(half * 0.5)) : roomy ? Math.min(300, Math.round(usable * 0.36)) : null;
+  return { wide, roomy, figure, sky, page, column: column(width, left, right) };
 }

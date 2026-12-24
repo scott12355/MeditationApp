@@ -12,17 +12,17 @@ const TITLE = 76;
 /** How much of the figure shows above the horizon it sits on. */
 const ABOVE_GROUND = 0.893;
 
-type Screen = { height: number; top: number; bottom: number; typing: boolean; playing: boolean; wide: boolean; roomy: boolean };
+type Screen = { height: number; top: number; bottom: number; typing: boolean; playing: boolean; wide: boolean; figure: number | null };
 
 /**
  * Today's scene takes what the check-in and the mini player leave, or a whole half when they sit beside it.
  * While someone writes below it, it is only a strip of sky, so the note and its button stay above the keyboard.
  */
-export function todayScene({ height, top, bottom, typing, playing, wide, roomy }: Screen) {
+export function todayScene({ height, top, bottom, typing, playing, wide, figure: big }: Screen) {
   const left = height - CHECK_IN - bottom - (playing ? MINI_PLAYER_SPACE : 0);
-  const scene = wide ? height : typing ? top + 104 : Math.max(top + 220, Math.min(roomy ? Math.round(height * 0.62) : 470, left));
+  const scene = wide ? height : typing ? top + 104 : Math.max(top + 220, Math.min(big ? Math.round(height * 0.62) : 470, left));
   const ground = scene - (wide ? Math.round(height * 0.24) : typing ? 24 : 58);
-  const figure = Math.max(0, Math.min(roomy ? 250 : FIGURE, Math.floor((ground - top - TITLE) / ABOVE_GROUND)));
+  const figure = Math.max(0, Math.min(big ?? FIGURE, Math.floor((ground - top - (wide ? 40 : TITLE)) / ABOVE_GROUND)));
   return { height: scene, ground, figure };
 }
 

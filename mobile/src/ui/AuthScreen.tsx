@@ -12,12 +12,12 @@ import { useTyping } from './useTyping';
 
 /** The same horizon as Today, a little shorter to leave room for a form. */
 export function AuthScreen({ title, message, mood = 4, tall, back = true, children }: PropsWithChildren<{ title: string; message?: string; mood?: Mood; tall?: boolean; back?: boolean }>) {
-  const { width, height, insets, wide, roomy, sky, page } = useLayout();
+  const { width, height, insets, wide, figure: big, sky, page } = useLayout();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const typing = useTyping(tall ? scroll : undefined);
   const small = typing && !wide;
   const scene = wide ? height : sceneHeight({ height, top: insets.top, tall: !!tall, typing });
-  const figure = wide || (roomy && tall && !small) ? 250 : small ? 62 : tall ? 190 : 124;
+  const figure = big && (wide || (tall && !small)) ? (wide ? big : Math.min(big, Math.floor((scene - insets.top) * 0.8))) : small ? 62 : tall ? 190 : 124;
   const ground = wide ? Math.round(height * 0.72) : scene - (small ? 26 : 58);
 
   const above = (
@@ -47,7 +47,7 @@ export function AuthScreen({ title, message, mood = 4, tall, back = true, childr
         keyboardDismissMode="interactive"
       >
         {wide ? null : above}
-        <View style={{ flexGrow: wide ? 0 : 1, backgroundColor: wide ? 'transparent' : color.cream, ...sides(page), paddingTop: 20 + (wide ? insets.top : 0), paddingBottom: Math.max(insets.bottom, 16) + 4, gap: 16 }}>
+        <View style={{ flexGrow: wide ? 0 : 1, backgroundColor: wide ? 'transparent' : color.cream, ...sides(page), paddingTop: 20 + (wide ? insets.top : 0), paddingBottom: Math.max(wide ? height - ground : 0, insets.bottom + 4, 20), gap: 16 }}>
           <View style={{ gap: 6 }}>
             <T as="title">{title}</T>
             {message ? <T>{message}</T> : null}

@@ -18,7 +18,7 @@ export default function Player() {
   const { track, loading, problem, toggle, skip } = useAudio();
   const { checkIns } = useData();
   const { playing, progress, position, duration } = usePlayback();
-  const { width, height, insets, wide, roomy, sky, page } = useLayout();
+  const { width, height, insets, wide, roomy, figure: big, sky, page } = useLayout();
   const { centre } = sky;
   const [dragging, setDragging] = useState<number | null>(null);
 
@@ -29,7 +29,7 @@ export default function Player() {
   const horizon = ground + 34;
   const rx = Math.min(roomy ? 230 : 160, sky.content / 2 - 15);
   const ry = Math.min(roomy ? 520 : 330, horizon - insets.top - 60);
-  const figure = roomy ? Math.min(250, Math.floor((ry - 60) / 1.05)) : 196;
+  const figure = big ? Math.min(big, Math.floor((ry - 60) / 1.05)) : 196;
   const shown = dragging ?? progress;
   const angle = Math.PI * (1 - shown);
   const x = centre + rx * Math.cos(angle);
