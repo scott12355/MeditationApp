@@ -52,14 +52,14 @@ jobs:
         with:
           path: mobile/build/Build/Products/Release-iphonesimulator/Lucen.app
           key: lucen-app-${{ hashFiles('mobile/src/**', 'mobile/assets/**', 'mobile/plugins/**', 'mobile/ios/**', 'mobile/app.json', 'mobile/metro.config.js', 'mobile/package-lock.json') }}
+      - name: Set up the build the way Xcode Cloud does
+        if: steps.app.outputs.cache-hit != 'true'
+        run: ios/ci_scripts/ci_post_clone.sh
       - name: Check the committed Xcode project matches app.json
         if: steps.app.outputs.cache-hit != 'true'
         run: |
           npm run prebuild:ios
           git diff --exit-code -- ios || { echo "::error::Run 'npm run prebuild:ios' on a Mac and commit mobile/ios"; exit 1; }
-      - name: Set up the build the way Xcode Cloud does
-        if: steps.app.outputs.cache-hit != 'true'
-        run: ios/ci_scripts/ci_post_clone.sh
       - name: Build
         if: steps.app.outputs.cache-hit != 'true'
         run: |
