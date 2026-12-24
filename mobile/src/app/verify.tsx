@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { analytics } from '@/platform/analytics';
 import { useApp } from '@/state/app';
 import { passwordFor } from '@/state/pendingSignUp';
 import { AuthScreen } from '@/ui/AuthScreen';
@@ -21,6 +22,7 @@ export default function Verify() {
     attempt(
       async () => {
         await cognito.confirmSignUp(email, code);
+        analytics.track('sign_up');
         const password = passwordFor(email);
         if (password) await signIn(email, password).catch(byHand);
         else byHand();

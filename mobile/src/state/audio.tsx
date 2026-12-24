@@ -3,6 +3,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Pro
 
 import type { SavedMeditation } from '../db/store';
 import { longDay, dayKey } from '../lib/dates';
+import { analytics } from '../platform/analytics';
 import { coverFor } from '../platform/cover';
 import { recordingUri } from '../platform/recordings';
 import { useData } from './data';
@@ -50,6 +51,7 @@ export function AudioProvider({ children }: PropsWithChildren) {
     setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => {});
     const sub = player.addListener('playbackStatusUpdate', (s) => {
       if (!s.didJustFinish) return;
+      analytics.track('meditation_finished');
       player.pause();
       player.seekTo(0);
     });
@@ -82,6 +84,7 @@ export function AudioProvider({ children }: PropsWithChildren) {
           player.replace({ uri: recordingUri(recording) });
           player.setActiveForLockScreen(true, { title: next.title, artist: 'Lucen', albumTitle: longDay(day), artworkUrl }, LOCK_SCREEN);
           player.play();
+          analytics.track('meditation_played');
         } catch (e: any) {
           setTrack(null);
           setProblem(e.message);

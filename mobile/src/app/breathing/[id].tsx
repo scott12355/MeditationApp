@@ -12,6 +12,7 @@ import { breathAt, phaseLabel, techniques, totalSeconds } from '@/lib/breathing'
 import { minutesLabel } from '@/lib/format';
 import { sounds } from '@/lib/sounds';
 import { breathingStats } from '@/lib/stats';
+import { analytics } from '@/platform/analytics';
 import { useApp } from '@/state/app';
 import { useAudio } from '@/state/audio';
 import { useData } from '@/state/data';
@@ -67,6 +68,7 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
       if (now.done) {
         const endedAt = Date.now();
         setStage('done');
+        analytics.track('breathing_finished', { technique: technique.name });
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         addBreathing({
           id: Crypto.randomUUID(), techniqueId: technique.id, techniqueName: technique.name, startedAt: startedAt.current, endedAt,
@@ -97,6 +99,7 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
   const start = () => {
     if (stage === 'ready') {
       startedAt.current = Date.now();
+      analytics.track('breathing_started', { technique: technique.name });
       if (meditation.track) meditation.close();
       level.value = 0;
     }
