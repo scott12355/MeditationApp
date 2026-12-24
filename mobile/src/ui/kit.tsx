@@ -1,4 +1,4 @@
-import type { PropsWithChildren, ReactNode } from 'react';
+import type { PropsWithChildren, ReactNode, Ref } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 
 import { Icon } from './icons';
@@ -100,7 +100,7 @@ export function Row({ label, value, first, onPress, tint = color.ink, children }
 }
 
 /** One line of a grouped form. */
-export function Field({ label, first, ...rest }: TextInputProps & { label: string; first?: boolean }) {
+export function Field({ label, first, ...rest }: TextInputProps & { label: string; first?: boolean; ref?: Ref<TextInput> }) {
   return <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor="#6B7060" style={[styles.field, noOutline, !first && styles.rowRule]} {...rest} />;
 }
 

@@ -16,8 +16,8 @@ appId: com.lucen.ios
 - inputText: 'Abcdef1!'
 - takeScreenshot: shots/03-sign-in
 - tapOn: 'Sign in'
-- extendedWaitUntil: { visible: 'How are you feeling?', timeout: 20000 }
 - tapOn: { text: 'Not Now', optional: true }
+- extendedWaitUntil: { visible: 'How are you feeling\?', timeout: 20000 }
 - waitForAnimationToEnd
 - takeScreenshot: shots/04-today
 - tapOn: { text: 'Breathe', index: 0 }
@@ -47,7 +47,7 @@ appId: com.lucen.ios
 - tapOn: "What’s been happening\\?"
 - inputText: 'A walk at lunch helped.'
 - takeScreenshot: shots/11-typing
-- tapOn: 'How are you feeling?'
+- tapOn: 'How are you feeling\?'
 - tapOn: 'Create my meditation'
 - extendedWaitUntil: { visible: 'Making your meditation', timeout: 10000 }
 - takeScreenshot: shots/12-making

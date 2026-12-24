@@ -8,6 +8,7 @@ The React Native version of Lucen. It uses the same AWS backend, the same Revenu
 npm install
 npx expo run:ios        # simulator, or add --device for a plugged-in iPhone. Needs a Mac with Xcode
 npm run web             # quick look in a browser, with a pretend App Store
+npm run build:web       # the same as a site in dist/, for Cloudflare Pages
 npm run check           # types and tests
 ```
 

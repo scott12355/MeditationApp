@@ -68,7 +68,9 @@ http
     for await (const chunk of req) text += chunk;
     const body = JSON.parse(text || '{}');
     if (req.url === '/cognito') {
-      const { status, json } = cognito.handle(req.headers['x-amz-target'].split('.')[1], body);
+      const operation = req.headers['x-amz-target'].split('.')[1];
+      const { status, json } = cognito.handle(operation, body);
+      console.log(operation, status);
       return send(status, json);
     }
     if (!req.headers.authorization?.startsWith(`Bearer access-`)) return send(401, {});

@@ -53,17 +53,20 @@ jobs:
           set -o pipefail
           xcodebuild -version
           xcodebuild -workspace ios/Lucen.xcworkspace -scheme Lucen -configuration Release -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO \
             > build.log 2>&1 || { grep -E "error:|fatal|BUILD FAILED" -A3 build.log | head -80; exit 1; }
       - name: Tour the app
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
           node e2e/server.mjs > server.log 2>&1 &
-          DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone 1') and 'Pro' in x['name']][-1])")
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone 1') and x['name'].endswith('Pro')][-1])")
           xcrun simctl boot "$DEVICE" && xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl install "$DEVICE" build/Build/Products/Release-iphonesimulator/Lucen.app
           mkdir -p shots
-          "$HOME/.maestro/bin/maestro" --device "$DEVICE" test .maestro/tour.yaml || { xcrun simctl io "$DEVICE" screenshot shots/failed.png; cat server.log; exit 1; }
+          "$HOME/.maestro/bin/maestro" --device "$DEVICE" test .maestro/tour.yaml || FAILED=1
+          cp -R "$HOME/.maestro/tests" shots/maestro
+          cat server.log
+          [ -z "$FAILED" ] || { xcrun simctl io "$DEVICE" screenshot shots/failed.png; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: screenshots, path: mobile/shots, if-no-files-found: ignore }

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useRef, useState } from 'react';
+import { View, type TextInput } from 'react-native';
 
 import { emailProblem } from '@/lib/validation';
 import { useApp } from '@/state/app';
@@ -13,6 +13,7 @@ export default function SignIn() {
   const { signIn, cognito, sessionEnded } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const passwordField = useRef<TextInput>(null);
   const { busy, problem, setProblem, attempt } = useAttempt();
 
   const submit = () => {
@@ -33,8 +34,8 @@ export default function SignIn() {
   return (
     <AuthScreen tall back={false} title="Sign in to Lucen" message={sessionEnded ? 'Your sign-in has expired. Sign in again to carry on.' : undefined}>
       <Group>
-        <Field first label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="username" returnKeyType="next" />
-        <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" returnKeyType="go" onSubmitEditing={submit} />
+        <Field first label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="username" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => passwordField.current?.focus()} />
+        <Field ref={passwordField} label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" returnKeyType="go" onSubmitEditing={submit} />
       </Group>
       <Problem>{problem}</Problem>
       <View>
