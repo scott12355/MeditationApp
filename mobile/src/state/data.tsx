@@ -8,6 +8,7 @@ import type { SavedMeditation } from '../db/store';
 import { createSync } from '../db/sync';
 import { dayKey } from '../lib/dates';
 import { sessionForDay } from '../lib/today';
+import { analytics } from '../platform/analytics';
 import { cancelSessionReminder, remindAboutSession } from '../platform/notifications';
 import { recordings } from '../platform/recordings';
 import { useApp, useProfile } from './app';
@@ -134,6 +135,7 @@ export function DataProvider({ children }: PropsWithChildren) {
       setTrouble(null);
       setCheckIns((old) => new Map(old).set(c.day, c));
       await maker.create(c);
+      analytics.track('meditation_requested');
       await reload();
       remindAboutSession().catch(() => {});
     },

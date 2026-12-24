@@ -42,6 +42,12 @@ Check-ins and breathing sessions are written to the phone first and sent when th
 
 The first time someone signs in, `src/db/legacy.ts` reads the old app's databases and brings over check-ins and breathing sessions that were never uploaded. The old files are left alone. People sign in once after updating, because the old app's saved sign-in can't be read from here.
 
+## Usage counts
+
+Release builds on the live backend count screens and a few events in Umami, under "Lucen app" (`src/api/umami.ts`, address and website ID in `src/config.ts`). Test builds, the browser preview and the automated tour send nothing. People can turn it off in Settings.
+
+The `Events` type lists everything that can be sent. Moods, notes, names, emails and account ids must never be added to it, and screen names come from file names so that nothing typed or looked up can slip in. If you add a kind of data, check the App Store privacy answers and the privacy policy too.
+
 ## Automated tour
 
 `.github/workflows/mobile.yml` builds the app and walks through it on a simulator with the flows in `.maestro/`, against the stand-in backend in `e2e/server.mjs`. The screenshots are attached to each run.
