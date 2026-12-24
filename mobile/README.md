@@ -44,4 +44,4 @@ The first time someone signs in, `src/db/legacy.ts` reads the old app's database
 
 ## Automated tour
 
-`.github/workflows/mobile.yml` builds the app and walks through it on a simulator with `.maestro/tour.yaml`, against the stand-in backend in `e2e/server.mjs`. The screenshots are attached to each run.
+`.github/workflows/mobile.yml` builds the app and walks through it on a simulator with the flows in `.maestro/`, against the stand-in backend in `e2e/server.mjs`. The screenshots are attached to each run.

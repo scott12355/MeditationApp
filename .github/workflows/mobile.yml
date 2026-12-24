@@ -46,15 +46,28 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - run: npm ci
+      - name: Reuse the build when only the tour has changed
+        id: app
+        uses: actions/cache/restore@v4
+        with:
+          path: mobile/build/Build/Products/Release-iphonesimulator/Lucen.app
+          key: lucen-app-${{ hashFiles('mobile/src/**', 'mobile/assets/**', 'mobile/plugins/**', 'mobile/app.json', 'mobile/metro.config.js', 'mobile/package-lock.json') }}
       - name: Generate the Xcode project
+        if: steps.app.outputs.cache-hit != 'true'
         run: npx expo prebuild --platform ios
       - name: Build
+        if: steps.app.outputs.cache-hit != 'true'
         run: |
           set -o pipefail
           xcodebuild -version
           xcodebuild -workspace ios/Lucen.xcworkspace -scheme Lucen -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO \
             > build.log 2>&1 || { grep -E "error:|fatal|BUILD FAILED" -A3 build.log | head -80; exit 1; }
+      - uses: actions/cache/save@v4
+        if: steps.app.outputs.cache-hit != 'true'
+        with:
+          path: mobile/build/Build/Products/Release-iphonesimulator/Lucen.app
+          key: ${{ steps.app.outputs.cache-primary-key }}
       - name: Tour the app
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
@@ -63,10 +76,12 @@ jobs:
           xcrun simctl boot "$DEVICE" && xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl install "$DEVICE" build/Build/Products/Release-iphonesimulator/Lucen.app
           mkdir -p shots
-          "$HOME/.maestro/bin/maestro" --device "$DEVICE" test .maestro/tour.yaml || FAILED=1
+          for flow in .maestro/*.yaml; do
+            "$HOME/.maestro/bin/maestro" --device "$DEVICE" test "$flow" || FAILED=1
+          done
           cp -R "$HOME/.maestro/tests" shots/maestro
           cat server.log
-          [ -z "$FAILED" ] || { xcrun simctl io "$DEVICE" screenshot shots/failed.png; exit 1; }
+          [ -z "$FAILED" ]
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: screenshots, path: mobile/shots, if-no-files-found: ignore }
