@@ -9,7 +9,8 @@ These are Scott's choices unless the line says otherwise. "Not recorded" means n
 | Date | Decision | Why |
 |---|---|---|
 | 24 Dec 2026 | Rebuild the app in React Native, with every feature of the .NET one and the same backend | The old app looked dated, and it should feel native |
-| 24 Dec 2026 | iPhone only for now, no Android launch | Not recorded |
+| 25 Dec 2026 | Layouts for iPad and iPhone Duo, merged into `main` | Not recorded |
+| 24 Dec 2026 | Apple only for now, no Android launch | Not recorded |
 | 24 Dec 2026 | Release it as an update to the existing App Store app (Claude's assumption, told to Scott) | Subscribers keep Lucen+, and people keep their history |
 | 24 Dec 2026 | People sign in once after updating (Claude's choice) | The new app can't read the old app's saved sign-in |
 | 24 Dec 2026 | Streaks and totals are worked out on the phone (Claude's choice) | They work offline * |

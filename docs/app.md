@@ -1,6 +1,6 @@
 # App
 
-Lucen 3 is in `mobile/`: Expo SDK 58, React Native and TypeScript, for iPhone. It replaces the .NET MAUI app in `MeditationApp/`, which was version 2.3. Both have the bundle ID `com.lucen.ios`, so version 3 installs as an update.
+Lucen 3 is in `mobile/`: Expo SDK 58, React Native and TypeScript, for iPhone, iPhone Duo and iPad. It replaces the .NET MAUI app in `MeditationApp/`, which was version 2.3. Both have the bundle ID `com.lucen.ios`, so version 3 installs as an update.
 
 This page covers what the app does and the everyday jobs. [mobile/README.md](../mobile/README.md) has the commands and folders, and [mobile/AGENTS.md](../mobile/AGENTS.md) has the rules for changing the code.
 
@@ -13,12 +13,20 @@ This page covers what the app does and the everyday jobs. [mobile/README.md](../
 | Today | The check-in: a mood from 1 (Very low) to 5 (Great) and a note. Then the day's meditation is made and played |
 | Player | Plays a meditation, also from the lock screen, with 15-second skips |
 | Breathe | Five breathing exercises, with background sounds |
-| Your practice | Streaks, totals and milestones for breathing |
-| History | A calendar of moods, notes and meditations |
+| Your practice | A night sky with a sun for each day practised, then streaks, totals and milestones for breathing |
+| History | A calendar of moods, notes and meditations. An empty today has a Check in button |
 | Settings | Lucen+, profile, daily reminder, "Share anonymous usage", log out |
 | Profile and account | Name, email, plan, and deleting the account |
 
-[PR 6](https://github.com/scott12355/MeditationApp/pull/6) adds layouts for iPad and iPhone Duo and reworks some of these screens. It wasn't merged when this was written, so nothing here describes it.
+### On iPhone Duo and iPad
+
+Each screen has two parts, a scene and the words or controls. When the space is wider than tall, with at least 640 points to use, they sit side by side, split down the middle so that iPhone Duo folds between them. Otherwise they stack, in a column up to 520 points wide.
+
+- **Lay out from the space, never the device's name.** `useLayout()` gives the sizes, and the rule is in `src/ui/arrange.ts`, with tests. The space changes while a screen is open, when a Duo is folded or an iPad window is resized.
+- **Lucen+** opens full screen on iPhone Duo and iPad, and as a sheet on iPhone.
+- iPhone Duo needs a build made with Xcode 27.1 or later, or the app won't fill its screens.
+
+This has been checked on simulators, not yet on a real iPad or Duo.
 
 ## Free and Lucen+
 

@@ -1,6 +1,6 @@
 # Lucen
 
-A daily meditation app for iPhone. You check in with your mood and a few lines about your day, and Lucen makes a meditation from them. It also has guided breathing exercises and a diary to look back on.
+A daily meditation app for iPhone and iPad. You check in with your mood and a few lines about your day, and Lucen makes a meditation from them. It also has guided breathing exercises and a diary to look back on.
 
 | Folder | What's there |
 |---|---|

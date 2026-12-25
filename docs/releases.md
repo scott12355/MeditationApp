@@ -18,14 +18,12 @@ Test on a real iPhone, through TestFlight:
 - [ ] Flight mode: check in, do a breathing exercise, play an old meditation, then reconnect
 - [ ] Delete a test account
 
-Decide:
-
-- [ ] Whether 3.0.0 includes iPad ([PR 6](https://github.com/scott12355/MeditationApp/pull/6)). Apple doesn't let a released app drop iPad later
+Test on a real iPad too, in both directions and in a small window. iPad support is on in `main`, and Apple doesn't let a released app drop it later. To leave it out of 3.0.0, turn off `supportsTablet` in `mobile/app.json` before releasing.
 
 In App Store Connect:
 
 - [ ] Fill in the [privacy form](store-privacy-form.md)
-- [ ] Add the header, search results image and screenshots. They are in [PR 4](https://github.com/scott12355/MeditationApp/pull/4), which says where each one goes
+- [ ] Add the header, search results image and iPhone screenshots. An app that runs on iPad needs iPad screenshots as well, and those aren't made yet. The others are in [PR 4](https://github.com/scott12355/MeditationApp/pull/4), which says where each one goes
 - [ ] Write what's new, and say that people need to sign in once after updating
 - [ ] Give App Review a test account that has Lucen+, because the app can't be used without signing in
 

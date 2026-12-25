@@ -6,7 +6,7 @@ It is on unless someone turns off "Share anonymous usage" in Settings.
 
 ## What sends
 
-Only release builds on the live backend, on an iPhone. Development builds, test builds, the browser preview and the automated tour send nothing. A TestFlight build uses the live backend, so testers are counted too.
+Only release builds on the live backend, on an iPhone or iPad. Development builds, test builds, the browser preview and the automated tour send nothing. A TestFlight build uses the live backend, so testers are counted too.
 
 A count that can't be sent is dropped, not kept for later. Someone offline isn't counted.
 
@@ -26,7 +26,7 @@ The full list is `Events` in `mobile/src/api/umami.ts`.
 | `subscribed` | A plan is bought in the app | `plan` (year, month or other) and `trial` |
 | Screen views | A screen opens, or the app comes back after 30 minutes | The kind of screen, never which one |
 
-Each also carries the app version as its tag, the language, the screen size and the iOS version.
+Each also carries the app version as its tag, the language, the screen size and the iOS version. The app always calls itself an iPhone, so tell iPads apart by screen size.
 
 ## Privacy
 
