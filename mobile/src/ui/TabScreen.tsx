@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { MiniPlayer } from './MiniPlayer';
+import { openApp } from './opening';
 import { color } from './theme';
 
 /** Measures its own safe area, so the bottom inset includes the tab bar. */
@@ -13,7 +14,7 @@ export function TabScreen({ children, statusBar = 'dark', player = 'page' }: Pro
   useFocusEffect(useCallback(() => navigation.getParent()?.setOptions({ statusBarStyle: statusBar } as object), [navigation, statusBar]));
   return (
     <SafeAreaProvider>
-      <View style={{ flex: 1, backgroundColor: color.cream }}>
+      <View onLayout={openApp} style={{ flex: 1, backgroundColor: color.cream }}>
         {children}
         <MiniPlayer over={player} />
       </View>

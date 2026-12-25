@@ -1,17 +1,15 @@
 import { Quicksand_600SemiBold, Quicksand_700Bold, useFonts } from '@expo-google-fonts/quicksand';
 import { Stack } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, type PropsWithChildren } from 'react';
-import { Dimensions } from 'react-native';
+import { Dimensions, View } from 'react-native';
 
 import { useScreenCounts } from '@/platform/analytics';
 import { AppProvider, useApp } from '@/state/app';
 import { AudioProvider } from '@/state/audio';
 import { DataProvider } from '@/state/data';
+import { openApp } from '@/ui/opening';
 import { opensFullScreen } from '@/ui/plansLayout';
-import { color, display } from '@/ui/theme';
-
-SplashScreen.preventAutoHideAsync();
+import { color, display, moodOf } from '@/ui/theme';
 
 export default function Root() {
   return (
@@ -38,7 +36,10 @@ function Screens() {
   const show = ready && (fonts || !!fontError);
 
   useEffect(() => {
-    if (show) SplashScreen.hide();
+    // The first screen does this itself. This is in case it never can.
+    if (!show) return;
+    const timer = setTimeout(openApp, 3000);
+    return () => clearTimeout(timer);
   }, [show]);
   useScreenCounts(show);
   if (!show) return null;
@@ -47,36 +48,38 @@ function Screens() {
   const home = signedIn ? '(tabs)' : onboarded ? 'sign-in' : 'welcome';
   return (
     <SignedInData>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          statusBarStyle: 'dark',
-          contentStyle: { backgroundColor: color.cream },
-          headerTintColor: color.green,
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: color.cream },
-          headerTitleStyle: { fontFamily: display.bold, color: color.ink },
-          headerBackButtonDisplayMode: 'minimal',
-        }}
-      >
-        <Stack.Protected guard={!signedIn && !onboarded} redirectTo={home}>
-          <Stack.Screen name="welcome" />
-        </Stack.Protected>
-        <Stack.Protected guard={!signedIn && onboarded} redirectTo={home}>
-          <Stack.Screen name="sign-in" options={{ animationTypeForReplace: 'pop' }} />
-          <Stack.Screen name="sign-up" />
-          <Stack.Screen name="verify" />
-          <Stack.Screen name="reset" />
-        </Stack.Protected>
-        <Stack.Protected guard={signedIn} redirectTo={home}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="player" options={{ presentation: 'fullScreenModal' }} />
-          <Stack.Screen name="breathing/[id]" options={{ statusBarStyle: 'light', presentation: 'fullScreenModal', gestureEnabled: false }} />
-          <Stack.Screen name="plans" options={{ presentation: opensFullScreen(Dimensions.get('screen')) ? 'fullScreenModal' : 'modal' }} />
-          <Stack.Screen name="stats" options={{ headerShown: true, title: 'Your practice', statusBarStyle: 'light', headerTintColor: color.white, headerStyle: { backgroundColor: color.night }, headerTitleStyle: { fontFamily: display.bold, color: color.white } }} />
-          <Stack.Screen name="profile" options={{ headerShown: true, title: 'Profile and account' }} />
-        </Stack.Protected>
-      </Stack>
+      <View style={{ flex: 1, backgroundColor: moodOf(4)!.sky }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            statusBarStyle: 'dark',
+            contentStyle: { backgroundColor: color.cream },
+            headerTintColor: color.green,
+            headerShadowVisible: false,
+            headerStyle: { backgroundColor: color.cream },
+            headerTitleStyle: { fontFamily: display.bold, color: color.ink },
+            headerBackButtonDisplayMode: 'minimal',
+          }}
+        >
+          <Stack.Protected guard={!signedIn && !onboarded} redirectTo={home}>
+            <Stack.Screen name="welcome" />
+          </Stack.Protected>
+          <Stack.Protected guard={!signedIn && onboarded} redirectTo={home}>
+            <Stack.Screen name="sign-in" options={{ animationTypeForReplace: 'pop' }} />
+            <Stack.Screen name="sign-up" />
+            <Stack.Screen name="verify" />
+            <Stack.Screen name="reset" />
+          </Stack.Protected>
+          <Stack.Protected guard={signedIn} redirectTo={home}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="player" options={{ presentation: 'fullScreenModal' }} />
+            <Stack.Screen name="breathing/[id]" options={{ statusBarStyle: 'light', presentation: 'fullScreenModal', gestureEnabled: false }} />
+            <Stack.Screen name="plans" options={{ presentation: opensFullScreen(Dimensions.get('screen')) ? 'fullScreenModal' : 'modal' }} />
+            <Stack.Screen name="stats" options={{ headerShown: true, title: 'Your practice', statusBarStyle: 'light', headerUserInterfaceStyle: 'dark', headerTintColor: color.white, headerStyle: { backgroundColor: color.night }, headerTitleStyle: { fontFamily: display.bold, color: color.white } }} />
+            <Stack.Screen name="profile" options={{ headerShown: true, title: 'Profile and account' }} />
+          </Stack.Protected>
+        </Stack>
+      </View>
     </SignedInData>
   );
 }

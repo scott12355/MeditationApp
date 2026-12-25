@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { GROUND, sceneFigure, sceneHeight } from './authLayout';
 import { Icon } from './icons';
 import { onCream, onSky, RoundButton, T, Tints } from './kit';
+import { openApp } from './opening';
 import { Figure, Hill } from './scene';
 import { color, moods, type Mood } from './theme';
 import { sides, useLayout } from './useLayout';
@@ -34,7 +35,7 @@ export function AuthScreen({ title, message, mood = 4, tall, words, back = true,
   );
 
   return (
-    <View style={{ flex: 1 }}>
+    <View onLayout={openApp} style={{ flex: 1 }}>
       {wide ? above : null}
       <ScrollView
         ref={scroll}
