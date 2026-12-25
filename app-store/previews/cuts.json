@@ -3,15 +3,15 @@
     {
       "title": "Start with how you feel",
       "take": "today",
-      "start": 1.6,
-      "seconds": 5
+      "start": 2.0,
+      "seconds": 5.8
     },
     {
       "title": "Made from your day",
       "note": "With a Lucen+ subscription",
       "take": "today",
-      "start": 10.8,
-      "seconds": 5.5
+      "start": 11.1,
+      "seconds": 4.7
     },
     {
       "title": "Settle in when it’s ready",
@@ -30,13 +30,13 @@
     {
       "title": "Breathe with the sun",
       "take": "breathe",
-      "start": 8.9,
+      "start": 9.3,
       "seconds": 8
     },
     {
       "title": "Look back on your days",
       "take": "history",
-      "start": 1.9,
+      "start": 3.8,
       "seconds": 4.5
     }
   ],
@@ -44,15 +44,15 @@
     {
       "title": "Start with how you feel",
       "take": "today",
-      "start": 1.6,
-      "seconds": 5
+      "start": 2.0,
+      "seconds": 5.8
     },
     {
       "title": "Made from your day",
       "note": "With a Lucen+ subscription",
       "take": "today",
-      "start": 13.5,
-      "seconds": 5.5
+      "start": 13.8,
+      "seconds": 4.7
     },
     {
       "title": "Settle in when it’s ready",
@@ -71,13 +71,13 @@
     {
       "title": "Breathe with the sun",
       "take": "breathe",
-      "start": 9.0,
+      "start": 9.4,
       "seconds": 8
     },
     {
       "title": "Look back on your days",
       "take": "history",
-      "start": 1.8,
+      "start": 3.7,
       "seconds": 4.5
     }
   ],
@@ -85,15 +85,15 @@
     {
       "title": "Start with how you feel",
       "take": "today",
-      "start": 1.6,
-      "seconds": 5
+      "start": 2.0,
+      "seconds": 5.8
     },
     {
       "title": "Made from your day",
       "note": "With a Lucen+ subscription",
       "take": "today",
-      "start": 13.9,
-      "seconds": 5.5
+      "start": 14.3,
+      "seconds": 4.7
     },
     {
       "title": "Settle in when it’s ready",
@@ -112,13 +112,13 @@
     {
       "title": "Breathe with the sun",
       "take": "breathe",
-      "start": 8.9,
+      "start": 9.3,
       "seconds": 8
     },
     {
       "title": "Look back on your days",
       "take": "history",
-      "start": 1.9,
+      "start": 3.8,
       "seconds": 4.5
     }
   ]

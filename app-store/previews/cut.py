@@ -25,7 +25,7 @@ INK, WHITE = (31, 59, 82), (255, 255, 255)
 # Where the screen and the words go. `screen` is x, y, width and height.
 FRAMES = {
     "iphone": dict(size=(886, 1920), screen=(63, 262, 760, 1652), corner=64, text=(443, 142), wrap=780, font=58, note=36, centre=True),
-    "duo": dict(size=(1920, 886), screen=(690, 40, 1146, 806), corner=46, text=(80, 443), wrap=540, font=66, note=34, centre=False),
+    "duo": dict(size=(1920, 886), screen=(690, 40, 1146, 806), corner=46, text=(80, 443), wrap=540, font=66, note=34, centre=False, sky=(0.42, 0.46)),
     "ipad": dict(size=(1600, 1200), screen=(116, 152, 1368, 1026), corner=36, text=(800, 80), wrap=1480, font=56, note=33, centre=True),
 }
 
@@ -34,9 +34,10 @@ FRAMES = {
 def read(path, start, seconds, speed, turn, size):
     """The frames of one cut, at the size they are shown."""
     w, h = size
-    filters = [*({"right": ["transpose=1"], "left": ["transpose=2"]}.get(turn, [])), f"setpts=(PTS-STARTPTS)/{speed}", f"fps={FPS}", f"scale={w}:{h}:flags=lanczos"]
+    filters = [*({"right": ["transpose=1"], "left": ["transpose=2"]}.get(turn, [])), f"fps={FPS}:start_time=0", f"trim=start={start}:duration={seconds * speed + 0.5}", f"setpts=(PTS-STARTPTS)/{speed}", f"fps={FPS}", f"scale={w}:{h}:flags=lanczos"]
     count = round(seconds * FPS)
-    cmd = ["ffmpeg", "-v", "error", "-ss", str(start), "-i", str(path), "-t", str(seconds + 0.5), "-vf", ",".join(filters), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    # Read from the beginning: a seek into a still stretch would skip to the next change, and the cut would start late.
+    cmd = ["ffmpeg", "-v", "error", "-i", str(path), "-vf", ",".join(filters), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     pipe = subprocess.Popen(cmd, stdout=subprocess.PIPE)
     frame = None
     for _ in range(count):
@@ -49,6 +50,14 @@ def read(path, start, seconds, speed, turn, size):
 
 
 def lines(text, font, width):
+    """The words in as few rows as fit, with the rows as even as they can be."""
+    rows = wrapped(text, font, width)
+    while len(rows) > 1 and len(narrower := wrapped(text, font, width - 10)) == len(rows) and max(map(font.getlength, narrower)) <= width - 10:
+        rows, width = narrower, width - 10
+    return rows
+
+
+def wrapped(text, font, width):
     rows = [""]
     for word in text.split():
         longer = f"{rows[-1]} {word}".strip()
@@ -91,9 +100,10 @@ def scene(device, spec, cut, takes):
     words = words[box]
     edge = corners((w, h), spec["corner"])
     path = takes / f"{device}-{cut['take']}.mov"
+    left, right = (round(w * part) for part in spec.get("sky", (0.2, 0.25)))
     for shot in read(path, cut["start"], cut["seconds"], cut.get("speed", 1), cut.get("turn"), (w, h)):
-        # The sky just inside the top edge, clear of the clock and the corner.
-        sky = np.median(shot[4:10, w // 5:w // 4].reshape(-1, 3), axis=0).astype(np.uint16)
+        # The sky just inside the top edge, clear of the clock, the corner and the sun's glow.
+        sky = np.median(shot[4:10, left:right].reshape(-1, 3), axis=0).astype(np.uint16)
         light = sky @ np.array([0.299, 0.587, 0.114]) > 140
         frame = np.empty((spec["size"][1], spec["size"][0], 3), np.uint8)
         frame[:] = sky
