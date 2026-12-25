@@ -21,7 +21,13 @@ appId: com.lucen.ios
 - tapOn: 'Play'
 - extendedWaitUntil: { visible: 'Pause', timeout: 10000 }
 - takeScreenshot: shots/13-player
-- tapOn: 'Close player'
+# A busy Mac on GitHub can stall in the middle of a tap and lose it, so tap again if the player is still open.
+- repeat:
+    times: 3
+    while: { visible: 'Close player' }
+    commands:
+      - tapOn: 'Close player'
+      - waitForAnimationToEnd: { timeout: 5000 }
 - waitForAnimationToEnd
 - takeScreenshot: shots/14-mini-player
 - tapOn: 'Edit check-in'

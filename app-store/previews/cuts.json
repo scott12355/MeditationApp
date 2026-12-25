@@ -1,0 +1,125 @@
+{
+  "iphone": [
+    {
+      "title": "Start with how you feel",
+      "take": "today",
+      "start": 2.0,
+      "seconds": 5.8
+    },
+    {
+      "title": "Made from your day",
+      "note": "With a Lucen+ subscription",
+      "take": "today",
+      "start": 11.1,
+      "seconds": 4.7
+    },
+    {
+      "title": "Settle in when it’s ready",
+      "note": "With a Lucen+ subscription",
+      "take": "today",
+      "start": 37.7,
+      "seconds": 4
+    },
+    {
+      "title": "Follow the sun as you listen",
+      "note": "With a Lucen+ subscription",
+      "take": "today",
+      "start": 52.6,
+      "seconds": 4
+    },
+    {
+      "title": "Breathe with the sun",
+      "take": "breathe",
+      "start": 9.3,
+      "seconds": 8
+    },
+    {
+      "title": "Look back on your days",
+      "take": "history",
+      "start": 3.8,
+      "seconds": 4.5
+    }
+  ],
+  "duo": [
+    {
+      "title": "Start with how you feel",
+      "take": "today",
+      "start": 2.0,
+      "seconds": 5.8
+    },
+    {
+      "title": "Made from your day",
+      "note": "With a Lucen+ subscription",
+      "take": "today",
+      "start": 13.8,
+      "seconds": 4.7
+    },
+    {
+      "title": "Settle in when it’s ready",
+      "note": "With a Lucen+ subscription",
+      "take": "today",
+      "start": 40.2,
+      "seconds": 4
+    },
+    {
+      "title": "Follow the sun as you listen",
+      "note": "With a Lucen+ subscription",
+      "take": "today",
+      "start": 54.8,
+      "seconds": 4
+    },
+    {
+      "title": "Breathe with the sun",
+      "take": "breathe",
+      "start": 9.4,
+      "seconds": 8
+    },
+    {
+      "title": "Look back on your days",
+      "take": "history",
+      "start": 3.7,
+      "seconds": 4.5
+    }
+  ],
+  "ipad": [
+    {
+      "title": "Start with how you feel",
+      "take": "today",
+      "start": 2.0,
+      "seconds": 5.8
+    },
+    {
+      "title": "Made from your day",
+      "note": "With a Lucen+ subscription",
+      "take": "today",
+      "start": 14.3,
+      "seconds": 4.7
+    },
+    {
+      "title": "Settle in when it’s ready",
+      "note": "With a Lucen+ subscription",
+      "take": "today",
+      "start": 41.2,
+      "seconds": 4
+    },
+    {
+      "title": "Follow the sun as you listen",
+      "note": "With a Lucen+ subscription",
+      "take": "today",
+      "start": 55.5,
+      "seconds": 4
+    },
+    {
+      "title": "Breathe with the sun",
+      "take": "breathe",
+      "start": 9.3,
+      "seconds": 8
+    },
+    {
+      "title": "Look back on your days",
+      "take": "history",
+      "start": 3.8,
+      "seconds": 4.5
+    }
+  ]
+}
