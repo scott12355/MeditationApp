@@ -30,7 +30,7 @@ export const config = {
    * The AI that is sent people's moods and notes to write their meditations. The backend decides which one it is, so change
    * both together. The terms and privacy policy name it too. Everyone is asked again when `id` changes, because they only agreed to the one before.
    */
-  writer: { id: 'deepseek', name: 'DeepSeek', about: 'an AI company in China' },
+  writer: { id: 'claude-bedrock', name: 'Anthropic’s Claude AI', about: 'which Amazon runs in the UK or EU' },
   privacyUrl: 'https://lucen.uk/privacy-policy',
   termsUrl: 'https://lucen.uk/terms-and-conditions',
 };

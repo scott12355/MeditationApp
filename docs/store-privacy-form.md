@@ -11,7 +11,7 @@ Suggested answers for Apple's App Privacy questions, for version 3.0.0. Worked o
 | Contact Info: **Name** | First and last name, given at sign-up. Also sent to RevenueCat | App Functionality | Yes |
 | Contact Info: **Email Address** | The sign-in address. Also sent to RevenueCat | App Functionality | Yes |
 | Identifiers: **User ID** | The account ID. Also sent to RevenueCat | App Functionality | Yes |
-| User Content: **Other User Content** | Moods and diary notes. The notes and moods of the last week are sent to DeepSeek to write the meditation | App Functionality, Product Personalization | Yes |
+| User Content: **Other User Content** | Moods and diary notes. The notes and moods of the last week go to Claude, which Amazon runs on Bedrock in the UK or EU, to write the meditation | App Functionality, Product Personalization | Yes |
 | Purchases: **Purchase History** | Lucen+ subscriptions, through RevenueCat | App Functionality | Yes |
 | Usage Data: **Product Interaction** (account) | Breathing sessions and meditations saved in the account | App Functionality | Yes |
 | Usage Data: **Product Interaction** (statistics) | [Screens and events](analytics.md) in Umami | Analytics | No |

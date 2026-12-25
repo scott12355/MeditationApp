@@ -40,7 +40,7 @@ export default function Today() {
 
 function Day() {
   const { today, checkIns, current, downloaded, online } = useData();
-  const { premium, aiAllowed } = useApp();
+  const { aiAllowed } = useApp();
   const [editing, setEditing] = useState(false);
   const saved = checkIns.get(today);
   const { width, height, insets, wide, figure, sky, page } = useLayout();
@@ -55,7 +55,7 @@ function Day() {
   // The box stays until someone agrees, then a tick can still be undone while they are here.
   const [unsure, setUnsure] = useState(!aiAllowed);
   if (!aiAllowed && !unsure) setUnsure(true);
-  const asking = unsure && premium && mode === 'check-in' && !editing;
+  const asking = unsure && mode === 'check-in' && !editing;
   const scene = todayScene({ height, top: insets.top, bottom: insets.bottom, typing, playing: !!track, wide, figure, asking });
   const title = { 'check-in': 'How are you feeling?', making: 'Making your meditation', ready: 'Your meditation is ready' }[mode];
   // What changes while someone watches fades in. A meditation that arrives then gets its moment too.

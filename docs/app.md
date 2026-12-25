@@ -56,15 +56,15 @@ RevenueCat holds the plans and says who has Lucen+. The app shows whatever Reven
 
 ## Permission for AI
 
-Apple's [guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/) wants a clear yes before personal data goes to another company's AI. So there is a tick box, empty to start with, that names the company:
+Apple's [guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/) wants a clear yes before personal data goes to another company's AI. So there is a tick box, empty to start with, that names the AI:
 
 - **Sign up** has it above the button. Leaving it empty doesn't stop anyone making an account.
-- **Today** shows it to anyone with Lucen+ who hasn't agreed yet, such as people from version 2. Nothing is sent to the AI until it is ticked. The check-in, diary and breathing exercises work without it.
+- **Today** shows it to anyone who hasn't agreed yet, with or without Lucen+, such as people from version 2. Nothing is sent to the AI until it is ticked. The check-in, diary and breathing exercises work without it.
 
 The [terms and privacy policy](website.md#privacy-policy-and-terms) have the detail.
 
 - The answer is kept on the phone for each person, so a new phone asks again. "Meditations written by AI" in Settings changes it.
-- The name in the box is `writer` in `mobile/src/config.ts`. It is fixed inside each release, while the backend decides who really writes. **If the backend changes writer, release an app that names the new one first or together.** Changing its `id` makes the app ask everyone again.
+- The name in the box is `writer` in `mobile/src/config.ts`. It is fixed inside each release, while the backend decides who really writes. It says Claude, which the live backend must be using when 3.0.0 comes out. **If the backend changes writer, release an app that names the new one first or together.** Changing its `id` makes the app ask everyone again.
 - The app asks, but the backend doesn't check the answer. Version 2 never asks.
 
 ## Run it
