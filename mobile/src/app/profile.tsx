@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useApp, useProfile } from '@/state/app';
 import { confirm } from '@/ui/confirm';
 import { Group, Problem, Row, T } from '@/ui/kit';
 import { color } from '@/ui/theme';
+import { sides, useLayout } from '@/ui/useLayout';
 
 export default function Profile() {
   const { deleteAccount, premium } = useApp();
   const p = useProfile();
-  const { bottom } = useSafeAreaInsets();
+  const { insets, column } = useLayout();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -29,7 +29,7 @@ export default function Profile() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bottom + 20 }}>
+    <ScrollView contentContainerStyle={{ ...sides(column), paddingTop: 20, gap: 16, paddingBottom: insets.bottom + 20 }}>
       <Group>
         <Row first label="Name" value={`${p.givenName} ${p.familyName}`.trim()} />
         <Row label="Email" value={p.email} />

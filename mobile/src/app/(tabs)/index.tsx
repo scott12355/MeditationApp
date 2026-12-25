@@ -1,8 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AppState, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { AppState, Keyboard, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { CheckIn } from '@/api/lucen';
@@ -12,17 +11,17 @@ import { useApp } from '@/state/app';
 import { useAudio } from '@/state/audio';
 import { useData } from '@/state/data';
 import { Icon } from '@/ui/icons';
-import { Button, noOutline, Problem, T, TextButton } from '@/ui/kit';
+import { Button, noOutline, onCream, onSky, Problem, T, TextButton, Tints } from '@/ui/kit';
 import { Figure, Hill, Stamp } from '@/ui/scene';
 import { TabScreen } from '@/ui/TabScreen';
 import { color, moods } from '@/ui/theme';
-import { MINI_PLAYER_SPACE, todaySceneHeight } from '@/ui/todayLayout';
+import { FIGURE, MINI_PLAYER_SPACE, SUN, sunCentre, todayScene } from '@/ui/todayLayout';
+import { sides, useLayout } from '@/ui/useLayout';
 import { useTyping } from '@/ui/useTyping';
 
-const SUN = 172;
 const NOTE_DELAY = 1000;
-/** How far the sun's centre sits above the bottom of the scene, by mood. */
-const SUN_ABOVE = [8, 54, 102, 158, 198];
+/** How far the sun's centre sits above the horizon, by mood. */
+const SUN_ABOVE = [-50, -4, 44, 100, 140];
 
 export default function Today() {
   const { today } = useData();
@@ -37,12 +36,12 @@ function Day() {
   const { today, checkIns, current, downloaded } = useData();
   const [editing, setEditing] = useState(false);
   const saved = checkIns.get(today);
-  const { height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const { width, height, insets, wide, figure, sky, page } = useLayout();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const typing = useTyping(scroll);
+  const form = useRef<ComponentRef<typeof View>>(null);
+  const typing = useTyping(scroll, form);
   const { track } = useAudio();
-  const sceneHeight = todaySceneHeight({ height, top: insets.top, typing, playing: !!track });
+  const scene = todayScene({ height, top: insets.top, bottom: insets.bottom, typing, playing: !!track, wide, figure });
 
   const making = current && !downloaded && current.status !== 'FAILED';
   const ready = current?.status === 'COMPLETED' && downloaded;
@@ -51,33 +50,52 @@ function Day() {
   // Until a mood is picked the sun waits in the middle.
   const mood = saved?.mood ?? 3;
 
+  const heading = (
+    <>
+      <T as="small">{longDay(today)}</T>
+      <T as="title" numberOfLines={1} adjustsFontSizeToFit style={mode === 'check-in' ? undefined : { fontSize: 30 }}>
+        {title}
+      </T>
+    </>
+  );
+  const above = (
+    <View style={wide ? StyleSheet.absoluteFill : undefined}>
+      <Sky mood={mood} {...scene} top={insets.top} width={width} centre={sky.centre} />
+      {!wide && <View style={[styles.header, { top: insets.top + 6, width: sky.width }, sides(sky)]}>{heading}</View>}
+    </View>
+  );
+
+  // The panel keeps its place in both arrangements, so a half-written note survives opening an iPhone Duo.
   return (
-    <ScrollView
-      ref={scroll}
-      style={{ backgroundColor: color.cream }}
-      contentContainerStyle={{ flexGrow: 1 }}
-      bounces={false}
-      automaticallyAdjustKeyboardInsets
-      contentInsetAdjustmentBehavior="never"
-      keyboardDismissMode="interactive"
-      keyboardShouldPersistTaps="handled"
-    >
-      <Sky mood={mood} height={sceneHeight} bare={typing} />
-      <View style={[styles.header, { top: insets.top + 6 }]}>
-        <T as="small">{longDay(today)}</T>
-        <T as="title" numberOfLines={1} adjustsFontSizeToFit style={mode === 'check-in' ? undefined : { fontSize: 30 }}>
-          {title}
-        </T>
-      </View>
-      <View style={[styles.panel, { paddingBottom: insets.bottom + 16 + (track ? MINI_PLAYER_SPACE : 0) }]}>
-        {mode === 'check-in' ? <CheckInForm saved={saved} onDone={editing ? () => setEditing(false) : undefined} /> : mode === 'making' ? <Making onEdit={() => setEditing(true)} /> : <Ready onEdit={() => setEditing(true)} />}
-      </View>
-    </ScrollView>
+    <View style={{ flex: 1 }}>
+      {wide ? above : null}
+      <ScrollView
+        ref={scroll}
+        style={{ flex: 1, marginLeft: page.left, backgroundColor: wide ? 'transparent' : color.cream }}
+        contentContainerStyle={{ flexGrow: 1, justifyContent: wide ? 'center' : undefined }}
+        bounces={false}
+        automaticallyAdjustKeyboardInsets
+        contentInsetAdjustmentBehavior="never"
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
+      >
+        {wide ? null : above}
+        <View style={[styles.panel, sides(page), wide ? { paddingTop: insets.top + 18 } : { flexGrow: 1, backgroundColor: color.cream }, { paddingBottom: Math.max(wide ? height - scene.ground : 0, insets.bottom + 16 + (track ? MINI_PLAYER_SPACE : 0)) }]}>
+          {/* Beside the scene, the question sits with its answers. */}
+          {wide ? <View style={styles.beside}>{heading}</View> : null}
+          <Tints value={wide ? onSky : onCream}>
+            <View ref={form} collapsable={false}>
+              {mode === 'check-in' ? <CheckInForm saved={saved} onDone={editing ? () => setEditing(false) : undefined} /> : mode === 'making' ? <Making onEdit={() => setEditing(true)} /> : <Ready onEdit={() => setEditing(true)} />}
+            </View>
+          </Tints>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
-function Sky({ mood, height, bare }: { mood: number; height: number; bare: boolean }) {
-  const { width } = useWindowDimensions();
+function Sky({ mood, top, width, centre, height, ground, figure, bare }: { mood: number; top: number; width: number; centre: number; height: number; ground: number; figure: number; bare: boolean }) {
+  const scale = figure / FIGURE;
   const still = useReducedMotion();
   const at = useSharedValue(mood);
   useEffect(() => {
@@ -88,14 +106,14 @@ function Sky({ mood, height, bare }: { mood: number; height: number; bare: boole
   const sun = useAnimatedStyle(() => {
     const i = Math.min(3, Math.floor(at.value - 1));
     const above = SUN_ABOVE[i] + (SUN_ABOVE[i + 1] - SUN_ABOVE[i]) * (at.value - 1 - i);
-    return { transform: [{ translateY: height - above - SUN / 2 }] };
+    return { transform: [{ translateY: sunCentre(above, { ground, figure, top }) - SUN / 2 }, { scale }] };
   });
 
   return (
     <Animated.View style={[{ height, overflow: 'hidden' }, sky]}>
-      {!bare && <Animated.View style={[styles.sun, { left: width / 2 - SUN / 2 }, sun]} />}
-      <Hill top={height - (bare ? 24 : 58)} height={80} />
-      {!bare && <Figure width={168} mood={mood} style={{ position: 'absolute', left: width / 2 - 84, top: height - 208 }} />}
+      {!bare && <Animated.View style={[styles.sun, { left: centre - SUN / 2 }, sun]} />}
+      <Hill top={ground} width={width} height={Math.max(80, height - ground)} />
+      {!bare && <Figure width={figure} mood={mood} style={{ position: 'absolute', left: centre - figure / 2, top: ground - figure * 0.893 }} />}
     </Animated.View>
   );
 }
@@ -103,6 +121,7 @@ function Sky({ mood, height, bare }: { mood: number; height: number; bare: boole
 function CheckInForm({ saved, onDone }: { saved?: CheckIn; onDone?: () => void }) {
   const { today, online, current, trouble, saveCheckIn, create } = useData();
   const { premium } = useApp();
+  const { wide } = useLayout();
   const [notes, setNotes] = useState(saved?.notes ?? '');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -180,7 +199,7 @@ function CheckInForm({ saved, onDone }: { saved?: CheckIn; onDone?: () => void }
             style={styles.mood}
           >
             <View style={[styles.ring, mood === m.value && { borderColor: color.ink }]}>
-              <Stamp mood={m.value} size={46} />
+              <Stamp mood={m.value} size={46} outlined={wide} />
             </View>
             <T as="tiny" bold={mood === m.value} maxFontSizeMultiplier={1.2} numberOfLines={1}>
               {m.label}
@@ -223,7 +242,7 @@ function Making({ onEdit }: { onEdit: () => void }) {
         {!online
           ? 'You’re offline. Your meditation will arrive once you’re connected again.'
           : downloading
-            ? 'It’s finished. Saving it to your phone now.'
+            ? `It’s finished. Saving it to your ${Platform.OS === 'ios' && Platform.isPad ? 'iPad' : 'phone'} now.`
             : 'It’s being written and recorded from today’s check-in, which takes a few minutes. You can leave the app and come back.'}
       </T>
       <Problem>{trouble}</Problem>
@@ -238,6 +257,7 @@ function Making({ onEdit }: { onEdit: () => void }) {
 
 function Ready({ onEdit }: { onEdit: () => void }) {
   const { current } = useData();
+  const { wide } = useLayout();
   const { play, problem, loading } = useAudio();
   return (
     <View style={{ gap: 6 }}>
@@ -252,7 +272,7 @@ function Ready({ onEdit }: { onEdit: () => void }) {
       />
       <Problem>{problem}</Problem>
       <View style={styles.between}>
-        <T as="small" tint={color.mute} style={{ flexShrink: 1 }}>
+        <T as="small" tint={wide ? color.ink : color.mute} style={{ flexShrink: 1 }}>
           Made from today’s check-in
         </T>
         <TextButton label="Edit check-in" onPress={onEdit} />
@@ -268,19 +288,22 @@ const WEEK_SUN_Y = [74, 62, 47, 31, 16];
 /** The last seven days as suns over one hill. */
 function Week() {
   const { today, checkIns } = useData();
-  const { width } = useWindowDimensions();
+  const { wide, page } = useLayout();
+  // Under the sky the hill runs off both edges of the page. Beside it, the week is a card.
+  const edge = wide ? 18 : page.paddingLeft;
+  const width = wide ? page.content : page.width;
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const moodFor = (d: string) => moods.find((m) => m.value === checkIns.get(d)?.mood);
-  const step = (width - 40) / 7;
+  const step = (wide ? page.content - edge * 2 : page.content) / 7;
   const name = (d: string) => (d === today ? 'Today' : DAY_NAMES[dayFromKey(d).getDay()]);
   return (
-    <View style={{ gap: 6 }}>
+    <View style={[{ gap: 6 }, wide && styles.card]}>
       <T as="label">Your week</T>
       <View accessible accessibilityLabel={`Your week. ${days.map((d) => `${name(d)}, ${moodFor(d)?.label.toLowerCase() ?? 'no check-in'}`).join('. ')}`}>
-        <Svg width={width} height={92} style={{ marginHorizontal: -20 }}>
+        <Svg width={width} height={92} style={{ marginLeft: -edge }}>
           {days.map((d, i) => {
             const m = moodFor(d);
-            return m ? <Circle key={d} cx={20 + step * (i + 0.5)} cy={WEEK_SUN_Y[m.value - 1]} r={16} fill={color.sun} /> : null;
+            return m ? <Circle key={d} cx={edge + step * (i + 0.5)} cy={WEEK_SUN_Y[m.value - 1]} r={16} fill={color.sun} /> : null;
           })}
           <Path d={`M0 68Q${width / 2} 52 ${width} 68V92H0Z`} fill={color.hill} />
         </Svg>
@@ -297,9 +320,11 @@ function Week() {
 }
 
 const styles = StyleSheet.create({
-  header: { position: 'absolute', left: 20, right: 20, gap: 3 },
+  header: { position: 'absolute', left: 0, gap: 3 },
+  beside: { gap: 3, paddingBottom: 18 },
   sun: { position: 'absolute', top: 0, width: SUN, height: SUN, borderRadius: SUN / 2, backgroundColor: color.sun },
-  panel: { flexGrow: 1, backgroundColor: color.cream, paddingHorizontal: 20, paddingTop: 18 },
+  panel: { paddingTop: 18 },
+  card: { borderRadius: 26, overflow: 'hidden', backgroundColor: color.cream, padding: 18, paddingBottom: 14 },
   moods: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: -6 },
   mood: { width: 68, alignItems: 'center', gap: 6 },
   ring: { padding: 3, borderRadius: 30, borderWidth: 2.5, borderColor: 'transparent' },
