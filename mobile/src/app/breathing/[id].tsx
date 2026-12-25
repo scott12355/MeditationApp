@@ -19,7 +19,7 @@ import { useData } from '@/state/data';
 import { Icon, NoteIcon } from '@/ui/icons';
 import { Button, RoundButton, T } from '@/ui/kit';
 import { follow } from '@/ui/motion';
-import { Figure, Glow, Hill, Stars } from '@/ui/scene';
+import { Figure, Glow, Hill, Sky, Stars } from '@/ui/scene';
 import { SoundPicker } from '@/ui/SoundPicker';
 import { color } from '@/ui/theme';
 import { useLayout } from '@/ui/useLayout';
@@ -162,10 +162,12 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
   return (
     <Animated.View style={[{ flex: 1 }, sky]}>
       <Stars level={level} width={space.width} height={ground - insets.top - 60} style={{ left: space.centre - space.width / 2, top: insets.top + 60 }} />
-      <Animated.View style={[styles.sunPlace, { left: space.centre - SUN / 2 }, sun]}>
-        <Glow size={SUN} level={glow} tint={LIGHT} />
-        <View style={styles.sun} />
-      </Animated.View>
+      <Sky ground={ground}>
+        <Animated.View style={[styles.sunPlace, { left: space.centre - SUN / 2 }, sun]}>
+          <Glow size={SUN} level={glow} tint={LIGHT} />
+          <View style={styles.sun} />
+        </Animated.View>
+      </Sky>
       <Hill top={ground} width={width} height={height - ground} fill={color.nightGround} />
       {/* The land catches the light. */}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, light]}>

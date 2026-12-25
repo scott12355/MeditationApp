@@ -122,6 +122,15 @@ function StarGroup({ group, until, level, width, height }: { group: number[][]; 
   );
 }
 
+/** The sky down to where the hill has begun all the way across. What sets behind the hill is cut off here, so it can't come out underneath. */
+export function Sky({ ground, children }: PropsWithChildren<{ ground: number }>) {
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: ground + 40, overflow: 'hidden' }}>
+      {children}
+    </View>
+  );
+}
+
 /** A curved horizon across its sky. `bow` is how far the middle rises. */
 export function Hill({ top, width, height, fill = color.hill, bow = 34 }: { top: number; width: number; height: number; fill?: string; bow?: number }) {
   return (

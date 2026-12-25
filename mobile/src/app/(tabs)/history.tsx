@@ -10,7 +10,7 @@ import { useData } from '@/state/data';
 import { Icon } from '@/ui/icons';
 import { Problem, RoundButton, T } from '@/ui/kit';
 import { MINI_PLAYER_SPACE } from '@/ui/todayLayout';
-import { Hill, Stamp } from '@/ui/scene';
+import { Hill, Sky, Stamp } from '@/ui/scene';
 import { TabScreen } from '@/ui/TabScreen';
 import { color, moodOf } from '@/ui/theme';
 import { sides, useLayout } from '@/ui/useLayout';
@@ -71,7 +71,9 @@ function Calendar() {
   const green = useAnimatedStyle(() => ({ opacity: lit.value }));
   const scene = !wide && !(roomy && panel > 400) ? null : (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Animated.View style={[styles.sun, { left: page.paddingLeft + page.content / 2 - SUN / 2 }, sunStyle]} />
+      <Sky ground={ground}>
+        <Animated.View style={[styles.sun, { left: page.paddingLeft + page.content / 2 - SUN / 2 }, sunStyle]} />
+      </Sky>
       <Hill top={ground} width={page.width} height={(wide ? height : panel) - ground} fill="#CBC6A6" />
       <Animated.View style={[StyleSheet.absoluteFill, green]}>
         <Hill top={ground} width={page.width} height={(wide ? height : panel) - ground} />
