@@ -24,7 +24,7 @@ INK, WHITE = (31, 59, 82), (255, 255, 255)
 
 # Where the screen and the words go. `screen` is x, y, width and height.
 FRAMES = {
-    "iphone": dict(size=(886, 1920), screen=(63, 262, 760, 1652), corner=64, text=(443, 142), wrap=780, font=62, note=36, centre=True),
+    "iphone": dict(size=(886, 1920), screen=(63, 262, 760, 1652), corner=64, text=(443, 142), wrap=780, font=58, note=36, centre=True),
     "duo": dict(size=(1920, 886), screen=(690, 40, 1146, 806), corner=46, text=(80, 443), wrap=540, font=66, note=34, centre=False),
     "ipad": dict(size=(1600, 1200), screen=(116, 152, 1368, 1026), corner=36, text=(800, 80), wrap=1480, font=56, note=33, centre=True),
 }
