@@ -56,7 +56,7 @@ The rules are in `src/lib/allowance.ts`, `src/lib/today.ts`, `src/lib/breathing.
 
 **Lucen+.** The app buys straight from Apple with [expo-iap](https://github.com/hyodotdev/openiap), as Glass Class does (`src/platform/purchases.ts`). Prices and trials come from the App Store, so changing one needs no new version. The two plans' product IDs are `products` in `src/config.ts`, so a new plan does. Any current subscription in the app counts as Lucen+. It belongs to the Apple Account on the phone, whoever is signed in to Lucen.
 
-With each request for a meditation the app sends Apple's signed record of the subscription, and the backend checks it. Automated tests and the browser preview use a pretend App Store, which only the test backend accepts.
+With each request for a meditation the app sends Apple's signed record of the subscription, and the backend checks it. Automated tests and the browser preview use a pretend App Store.
 
 ## On a very low day
 

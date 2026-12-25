@@ -26,7 +26,7 @@ Development builds use the **test** backend and release builds use the **live** 
 
 [Xcode Cloud](https://developer.apple.com/xcode-cloud/) builds the app on Apple's computers after every merge into `main` that changes `mobile/`. It never sends anything to App Store review. The [first 25 hours a month](https://developer.apple.com/xcode-cloud/get-started/) come with the developer membership.
 
-The repo's part is the committed `ios/` project and `ios/ci_scripts/ci_post_clone.sh`, which installs Node, the npm packages and the Pods. The types and tests run on GitHub, on the pull request and again on `main`. The rest is set up once, on a Mac:
+The repo's part is the committed `ios/` project and `ios/ci_scripts/ci_post_clone.sh`, which installs Node, the npm packages and the Pods. It never looks up Swift package versions itself, so commit `ios/Lucen.xcworkspace/xcshareddata/swiftpm/Package.resolved` whenever Xcode changes it. The types and tests run on GitHub, on the pull request and again on `main`. The rest is set up once, on a Mac:
 
 1. In `mobile/`, run `npm ci`, then `npx pod-install`, and open `ios/Lucen.xcworkspace` in Xcode. In the Report navigator, choose Cloud, then Get Started, and pick Lucen.
 2. Choose Edit Workflow. Under Start Conditions, keep Branch Changes for `main`, and set Files and Folders to Custom Conditions: Start a Build, Any File, in `mobile`. Delete Pull Request Changes if it's there. Under Actions, keep Archive for iOS with the Lucen scheme, with Distribution Preparation on None for now. Under Environment, use the latest released Xcode. It has to be 27.1 or later, or the app won't fill the screens of iPhone Duo.

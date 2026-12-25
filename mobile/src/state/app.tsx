@@ -91,7 +91,12 @@ export function AppProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     (async () => {
       const s = await openAppStore();
-      shop.start(setPremium);
+      // What Apple said last time, until it answers again. Otherwise someone who pays would be shown the plans.
+      setPremium((await s.getSetting('premium')) === '1');
+      shop.start((on) => {
+        setPremium(on);
+        s.setSetting('premium', on ? '1' : '0');
+      });
       const [seen, savedReminder, savedSound, savedShare] = await Promise.all([s.getSetting('onboarded'), s.getSetting('reminder'), s.getSetting('sound'), s.getSetting('shareUsage')]);
       setShareUsageState(savedShare !== '0');
       analytics.allow(savedShare !== '0');

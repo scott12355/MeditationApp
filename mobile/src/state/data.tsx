@@ -139,26 +139,33 @@ export function DataProvider({ children }: PropsWithChildren) {
       await store.saveCheckIn(userId, c);
       sync.push().catch(() => {});
     },
-    async create(c) {
+    async create(checkIn) {
+      // Someone up past midnight is making the new day's meditation, from the note they have just written.
+      const c = { ...checkIn, day: dayKey() };
       setTrouble(null);
       setCheckIns((old) => new Map(old).set(c.day, c));
       const proof = await shop.proof().catch(() => {
         if (premium) throw new Error('The App Store couldn’t confirm Lucen+. Try again in a moment.');
         return null;
       });
+      if (premium && !proof) {
+        await shop.check();
+        throw new Error('Your Lucen+ subscription has ended.');
+      }
       try {
         await maker.create(c, proof);
       } catch (e) {
         if (e instanceof ApiError && e.code === 'NoFreeMeditation') {
           await refresh();
-          // The button becomes "See Lucen+" for everyone else, so there is nothing to add.
           if (premium) throw new Error('Lucen+ couldn’t be confirmed just now. Your check-in is saved, so try again later.');
-          return;
+          // Usually the button has become "See Lucen+", which says it all. A phone with the wrong date needs the backend's words.
+          if (!goes({ premium, allowance: await store.allowance(userId), today: c.day }).open) return;
         }
         throw e;
       }
       analytics.track('meditation_requested');
       await reload();
+      setToday(c.day);
       refresh();
       remindAboutSession().catch(() => {});
     },

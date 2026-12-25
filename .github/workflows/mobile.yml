@@ -74,7 +74,15 @@ jobs:
         with:
           path: mobile/build/Build/Products/Release-iphonesimulator/Lucen.app
           key: ${{ steps.app.outputs.cache-primary-key }}
+      # Xcode Cloud never looks up Swift package versions itself, so what Xcode settled on has to be in the repo.
+      - name: Check the Swift package versions are committed
+        if: ${{ !cancelled() && steps.app.outputs.cache-hit != 'true' }}
+        run: |
+          RESOLVED=ios/Lucen.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          cat "$RESOLVED"
+          git ls-files --error-unmatch "$RESOLVED" && git diff --exit-code -- "$RESOLVED" || { echo "::error::Commit mobile/$RESOLVED as printed above"; exit 1; }
       - name: Tour the app
+        if: ${{ !cancelled() }}
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
           node e2e/server.mjs > server.log 2>&1 &

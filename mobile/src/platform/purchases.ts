@@ -70,7 +70,14 @@ const appStore: Shop = {
       const result = await requestPurchase({ request: { apple: { sku: id } }, type: 'subs' });
       const purchase = [result].flat().find((p) => p?.productId === id);
       if (purchase?.purchaseState === 'pending') return 'pending';
-      if (purchase) await finish(purchase);
+      if (purchase) {
+        await finish(purchase);
+        // Apple can take a moment to list something it has just sold.
+        if (newestProof([purchase])) {
+          changed(true);
+          return 'bought';
+        }
+      }
     } catch (e: any) {
       if (e.code === ErrorCode.UserCancelled) return 'cancelled';
       if (e.code === ErrorCode.DeferredPayment || e.code === ErrorCode.Pending) return 'pending';

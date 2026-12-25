@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { router, useIsFocused } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState, type ComponentRef, type PropsWithChildren } from 'react';
-import { AppState, Keyboard, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { AppState, Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { Easing, FadeIn, interpolateColor, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -353,7 +353,7 @@ function CheckInForm({ saved, asking, onDone }: { saved?: CheckIn; asking: boole
 /** On a very low day, a way to reach a person. It holds nothing up, and nobody is told that it was tapped. */
 function Support() {
   return (
-    <Pressable accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(config.supportUrl)} style={styles.support}>
+    <Pressable accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(config.supportUrl).catch(() => Linking.openURL(config.supportUrl))} style={styles.support}>
       <T as="small">
         If today feels like too much,{' '}
         <T as="small" bold style={{ textDecorationLine: 'underline' }}>

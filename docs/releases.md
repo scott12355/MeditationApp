@@ -34,6 +34,7 @@ On the website:
 
 In the backend:
 
+- [ ] Release the backend that counts free meditations to live **before** testing 3.0.0 through TestFlight. Without it, 3.0.0 can't make a meditation
 - [ ] Read the [private operations page](https://github.com/scott12355/aws-meditation-cdk/blob/main/docs/operations.md) and deploy anything the release needs
 
 ## Every release
