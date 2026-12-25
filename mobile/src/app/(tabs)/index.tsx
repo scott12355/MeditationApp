@@ -11,6 +11,7 @@ import { creationBlock } from '@/lib/today';
 import { useApp } from '@/state/app';
 import { useAudio } from '@/state/audio';
 import { useData } from '@/state/data';
+import { DataTick } from '@/ui/DataTick';
 import { Icon } from '@/ui/icons';
 import { MOTES, moteAt } from '@/ui/motion';
 import { Button, noOutline, onCream, onSky, Problem, T, TextButton, Tints } from '@/ui/kit';
@@ -39,6 +40,7 @@ export default function Today() {
 
 function Day() {
   const { today, checkIns, current, downloaded, online } = useData();
+  const { aiAllowed } = useApp();
   const [editing, setEditing] = useState(false);
   const saved = checkIns.get(today);
   const { width, height, insets, wide, figure, sky, page } = useLayout();
@@ -46,11 +48,15 @@ function Day() {
   const form = useRef<ComponentRef<typeof View>>(null);
   const typing = useTyping(scroll, form);
   const { track } = useAudio();
-  const scene = todayScene({ height, top: insets.top, bottom: insets.bottom, typing, playing: !!track, wide, figure });
 
   const making = current && !downloaded && current.status !== 'FAILED';
   const ready = current?.status === 'COMPLETED' && downloaded;
   const mode = editing || !(making || ready) ? 'check-in' : making ? 'making' : 'ready';
+  // The box stays until someone agrees, then a tick can still be undone while they are here.
+  const [unsure, setUnsure] = useState(!aiAllowed);
+  if (!aiAllowed && !unsure) setUnsure(true);
+  const asking = unsure && mode === 'check-in' && !editing;
+  const scene = todayScene({ height, top: insets.top, bottom: insets.bottom, typing, playing: !!track, wide, figure, asking });
   const title = { 'check-in': 'How are you feeling?', making: 'Making your meditation', ready: 'Your meditation is ready' }[mode];
   // What changes while someone watches fades in. A meditation that arrives then gets its moment too.
   const [seen, setSeen] = useState({ mode, moved: false, arrivals: 0 });
@@ -95,7 +101,7 @@ function Day() {
           <Tints value={wide ? onSky : onCream}>
             <View ref={form} collapsable={false}>
               {mode === 'check-in' ? (
-                <CheckInForm saved={saved} onDone={editing ? () => setEditing(false) : undefined} />
+                <CheckInForm saved={saved} asking={asking} onDone={editing ? () => setEditing(false) : undefined} />
               ) : (
                 <Animated.View key={mode} entering={fade}>
                   {mode === 'making' ? <Making onEdit={() => setEditing(true)} /> : <Ready onEdit={() => setEditing(true)} />}
@@ -215,9 +221,9 @@ function Mote({ order, seconds, lights, taken, sunY, centre, ground, scale }: { 
   return <Animated.View style={[styles.mote, { backgroundColor: LIGHTS[order % 3] }, place]} />;
 }
 
-function CheckInForm({ saved, onDone }: { saved?: CheckIn; onDone?: () => void }) {
+function CheckInForm({ saved, asking, onDone }: { saved?: CheckIn; asking: boolean; onDone?: () => void }) {
   const { today, online, current, trouble, saveCheckIn, create } = useData();
-  const { premium } = useApp();
+  const { premium, aiAllowed, setAiAllowed } = useApp();
   const { wide } = useLayout();
   const [notes, setNotes] = useState(saved?.notes ?? '');
   const [busy, setBusy] = useState(false);
@@ -265,13 +271,14 @@ function CheckInForm({ saved, onDone }: { saved?: CheckIn; onDone?: () => void }
 
   const make = async () => {
     flush.current();
-    const block = creationBlock({ online, premium, notes, session: current });
+    const block = creationBlock({ online, premium, notes, aiAllowed, session: current });
     if (block === 'notes') {
       setProblem('Write a line or two about your day first. Your meditation is made from it.');
       return input.current?.focus();
     }
     if (block === 'premium') return router.push('/plans');
     if (block === 'offline') return setProblem('Connect to the internet to make your meditation. Your check-in is saved.');
+    if (block === 'permission') return setProblem('Tick the box first.');
     if (block) return;
     Keyboard.dismiss();
     setBusy(true);
@@ -321,6 +328,7 @@ function CheckInForm({ saved, onDone }: { saved?: CheckIn; onDone?: () => void }
         />
       </View>
       {current?.status === 'FAILED' && !problem ? <Problem>Your meditation couldn’t be made this time. Your check-in is saved, so you can try again.</Problem> : null}
+      {asking ? <DataTick on={aiAllowed} onChange={(on) => (setProblem(null), setAiAllowed(on).catch(() => setProblem('Your answer couldn’t be saved. Try again.')))} /> : null}
       <Problem>{problem ?? trouble}</Problem>
       {onDone ? (
         <Button label="Done" onPress={() => (flush.current(), onDone())} />

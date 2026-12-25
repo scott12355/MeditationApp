@@ -17,12 +17,14 @@ test('the newest of equals is used, and other days are ignored', () => {
   expect(sessionForDay([m('a', 'COMPLETED', nine)], '2026-12-23')).toBeNull();
 });
 
-const ok = { online: true, premium: true, notes: 'Long day', session: null };
+const ok = { online: true, premium: true, notes: 'Long day', aiAllowed: true, session: null };
 test('says what stops a meditation being created', () => {
   expect(creationBlock(ok)).toBeNull();
   expect(creationBlock({ ...ok, notes: '  ' })).toBe('notes');
   expect(creationBlock({ ...ok, premium: false })).toBe('premium');
   expect(creationBlock({ ...ok, online: false })).toBe('offline');
+  expect(creationBlock({ ...ok, aiAllowed: false })).toBe('permission');
+  expect(creationBlock({ ...ok, aiAllowed: false, premium: false })).toBe('premium');
   expect(creationBlock({ ...ok, session: m('a', 'COMPLETED', 1) })).toBe('exists');
   expect(creationBlock({ ...ok, session: m('a', 'REQUESTED', 1) })).toBe('exists');
   expect(creationBlock({ ...ok, session: m('a', 'FAILED', 1) })).toBeNull();

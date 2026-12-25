@@ -25,6 +25,8 @@ type App = {
   reminder: Reminder;
   sound: SoundId;
   premium: boolean;
+  /** Whether this person agreed to their moods and notes going to the AI in `config.writer`. */
+  aiAllowed: boolean;
   /** Whether anonymous usage counts may be sent. */
   shareUsage: boolean;
   /** Set when a session ended by itself, so the sign-in screen can say why. */
@@ -33,7 +35,9 @@ type App = {
   setReminder(r: Reminder): void;
   setSound(s: SoundId): void;
   setShareUsage(on: boolean): void;
-  signIn(email: string, password: string): Promise<void>;
+  setAiAllowed(on: boolean): Promise<void>;
+  /** `agreed` is the box ticked while signing up. Without it, whatever this person chose before still stands. */
+  signIn(email: string, password: string, agreed?: boolean): Promise<void>;
   signOut(): Promise<void>;
   deleteAccount(): Promise<void>;
 };
@@ -59,6 +63,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   const [reminder, setReminderState] = useState<Reminder>({ on: false, hour: 19, minute: 30 });
   const [sound, setSoundState] = useState<SoundId>('ambient');
   const [shareUsage, setShareUsageState] = useState(true);
+  const [aiAllowed, setAiAllowedState] = useState(false);
   const [premium, setPremium] = useState(false);
   const [sessionEnded, setSessionEnded] = useState(false);
 
@@ -71,6 +76,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   const leave = useCallback(() => {
     setProfile(null);
     setPremium(false);
+    setAiAllowedState(false);
     shop.forget().catch(() => {});
   }, []);
   ended.current = () => {
@@ -78,10 +84,10 @@ export function AppProvider({ children }: PropsWithChildren) {
     leave();
   };
 
-  const enter = useCallback((s: Store, p: Profile) => {
+  const enter = useCallback(async (s: Store, p: Profile) => {
+    setAiAllowedState((await s.agreedWriter(p.sub).catch(() => null)) === config.writer.id);
     setProfile(p);
     shop.identify(p).then(setPremium).catch(() => {});
-    return s;
   }, []);
 
   useEffect(() => {
@@ -97,7 +103,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       if (savedSound) setSoundState(savedSound as SoundId);
       setOnboarded(seen === '1' || old);
       const p = await session.restore().catch(() => null);
-      if (p) enter(s, p);
+      if (p) await enter(s, p);
       setStore(s);
 
       // Expo answers one native call at a time, so while iOS thinks about notifications nothing else gets through.
@@ -124,6 +130,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     sound,
     premium,
     shareUsage,
+    aiAllowed,
     sessionEnded,
     finishOnboarding() {
       setOnboarded(true);
@@ -144,11 +151,16 @@ export function AppProvider({ children }: PropsWithChildren) {
       analytics.allow(on);
       store!.setSetting('shareUsage', on ? '1' : '0');
     },
-    async signIn(email, password) {
+    async setAiAllowed(on) {
+      await store!.setAgreedWriter(profile!.sub, on ? config.writer.id : null);
+      setAiAllowedState(on);
+    },
+    async signIn(email, password, agreed) {
       const p = await session.signIn(email, password);
       await importOldApp(store!, p.sub).catch((e) => console.warn('Old data was not imported', e));
+      if (agreed) await store!.setAgreedWriter(p.sub, config.writer.id);
       setSessionEnded(false);
-      enter(store!, p);
+      await enter(store!, p);
       analytics.track('sign_in');
     },
     async signOut() {

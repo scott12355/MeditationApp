@@ -124,6 +124,7 @@ async function walk(name, { width, height, scale, insets }) {
     await tab('Today');
     await page.getByRole('radio', { name: 'Good' }).click();
     await page.getByLabel('What’s been happening?').last().fill('A walk at lunch helped.');
+    await page.getByRole('checkbox', { name: /how my data is used/ }).last().click();
     await press('Create my meditation');
     await page.getByText('Your meditation is ready').waitFor();
     await press('Play');

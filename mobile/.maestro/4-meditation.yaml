@@ -12,6 +12,7 @@ appId: com.lucen.ios
 - tapOn: 'Good'
 - tapOn: 'What’s been happening\? Your day.*'
 - inputText: 'A walk at lunch helped.'
+- tapOn: { id: 'data-tick' }
 - takeScreenshot: shots/11-typing
 - tapOn: 'Create my meditation'
 - extendedWaitUntil: { visible: 'Making your meditation', timeout: 10000 }

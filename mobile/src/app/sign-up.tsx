@@ -7,6 +7,7 @@ import { emailProblem, passwordOk } from '@/lib/validation';
 import { useApp } from '@/state/app';
 import { rememberSignUp } from '@/state/pendingSignUp';
 import { AuthScreen } from '@/ui/AuthScreen';
+import { DataTick } from '@/ui/DataTick';
 import { Button, Field, Group, Problem, T } from '@/ui/kit';
 import { PasswordRules } from '@/ui/PasswordRules';
 import { color } from '@/ui/theme';
@@ -18,15 +19,16 @@ export default function SignUp() {
   const [familyName, setFamilyName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [accepted, setAccepted] = useState(false);
   const { busy, problem, setProblem, attempt } = useAttempt();
 
   const submit = () => {
     const wrong =
-      (!givenName.trim() && 'Enter your first name.') || (!familyName.trim() && 'Enter your last name.') || emailProblem(email) || (!passwordOk(password) && 'Your password still needs the items listed above.');
+      (!givenName.trim() && 'Enter your first name.') || (!familyName.trim() && 'Enter your last name.') || emailProblem(email) || (!passwordOk(password) && 'Your password still needs the items listed above.') || (!accepted && 'Tick the box to accept how your data is used.');
     if (wrong) return setProblem(wrong);
     attempt(async () => {
       await cognito.signUp({ givenName, familyName, email, password });
-      rememberSignUp(email.trim(), password);
+      rememberSignUp(email.trim(), password, accepted);
       router.push({ pathname: '/verify', params: { email: email.trim() } });
     });
   };
@@ -48,6 +50,7 @@ export default function SignUp() {
         />
       </Group>
       <PasswordRules password={password} />
+      <DataTick on={accepted} onChange={(on) => (setProblem(null), setAccepted(on))} />
       <Problem>{problem}</Problem>
       <Button label="Create account" busy={busy} onPress={submit} />
       <T as="small" center tint={color.mute}>

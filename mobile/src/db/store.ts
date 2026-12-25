@@ -27,6 +27,8 @@ const BREATHING_COLUMNS = `id, technique_id AS techniqueId, technique_name AS te
   completed_cycles AS completedCycles, total_cycles AS totalCycles, seconds, completed, updated_at AS updatedAt`;
 const toBreathing = (r: any): BreathingRecord => ({ ...r, completed: !!r.completed });
 
+const writerKey = (userId: string) => `writer:${userId}`;
+
 export async function openStore(db: Db) {
   await db.execAsync(SCHEMA);
 
@@ -94,9 +96,15 @@ export async function openStore(db: Db) {
     setSetting: (key: string, value: string) =>
       db.runAsync('INSERT INTO settings VALUES (?,?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [key, value]),
 
+    // Which AI someone agreed can be sent their moods and notes. Kept for each person, as a phone can have several.
+    agreedWriter: async (userId: string) => (await db.getAllAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', [writerKey(userId)]))[0]?.value || null,
+    setAgreedWriter: (userId: string, writer: string | null) =>
+      db.runAsync('INSERT INTO settings VALUES (?,?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [writerKey(userId), writer ?? '']),
+
     /** Removes everything kept for one person, after their account is deleted. */
     async forget(userId: string) {
       for (const table of ['meditations', 'check_ins', 'breathing']) await db.runAsync(`DELETE FROM ${table} WHERE user_id = ?`, [userId]);
+      await db.runAsync('DELETE FROM settings WHERE key = ?', [writerKey(userId)]);
     },
   };
 }

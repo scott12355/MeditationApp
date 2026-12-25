@@ -54,6 +54,18 @@ The rules are in `src/lib/today.ts`, `src/lib/breathing.ts` and `src/lib/sounds.
 
 RevenueCat holds the plans and says who has Lucen+. The app shows whatever RevenueCat's current offering holds, with prices and trials from the App Store, so changing a plan or price needs no new version. Any active entitlement counts as Lucen+.
 
+## Permission for AI
+
+Apple's [guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/) wants a clear yes before personal data goes to another company's AI. So signing up has a tick box, empty to start with: "I accept how my data is used, including by AI." It links to a page in the app, `src/app/data-use.tsx`, which Settings links to as well. Nobody can make an account without ticking it.
+
+**Today** shows the same box above "Create my meditation" to anyone with no answer on this phone, such as someone who joined on version 2 or has a new phone. Nothing is sent to the AI until it is ticked.
+
+The [terms and privacy policy](website.md#privacy-policy-and-terms) have the detail.
+
+- The answer is kept on the phone for each person, so a new phone asks again. "Meditations written by AI" in Settings changes it.
+- The AI named on the page and in Settings is `writer` in `mobile/src/config.ts`. It is fixed inside each release, while the backend decides who really writes. It says Claude, which the live backend must be using when 3.0.0 comes out. **If the backend changes writer, release an app that names the new one first or together.** Changing its `id` makes the app ask everyone again.
+- The app asks, but the backend doesn't check the answer. Version 2 never asks.
+
 ## Run it
 
 You need Node 24 (the version in `mobile/.node-version`).
@@ -103,6 +115,7 @@ At the first sign-in, `src/db/legacy.ts` copies over what the old app hadn't upl
 | Colours or moods | `src/ui/theme.ts` | The backend only accepts moods 1 to 5 |
 | A breathing exercise | `src/lib/breathing.ts` | Keep the ID and name of an existing one. Saved sessions use both |
 | Background sounds | `src/lib/sounds.ts` and `assets/audio/` | |
+| The AI named on the data page | `writer` in `src/config.ts` | See [Permission for AI](#permission-for-ai) |
 | Reminder wording | `src/platform/notifications.ts` | Keep the two identifiers, so a new reminder replaces the old app's |
 | The backend's address | `src/config.ts` | It is fixed inside each release, so the old address must keep working |
 | Name, icon, splash screen, plugins or a native package | `app.json`, `assets/`, `plugins/` | On a Mac, run `npm run prebuild:ios` and commit `mobile/ios` in the same pull request. GitHub's check fails otherwise |

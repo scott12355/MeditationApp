@@ -14,12 +14,13 @@ export function sessionForDay<T extends Session>(sessions: T[], day: string): T 
   );
 }
 
-export type CreationBlock = 'exists' | 'notes' | 'premium' | 'offline';
+export type CreationBlock = 'exists' | 'notes' | 'premium' | 'offline' | 'permission';
 
-export function creationBlock(s: { online: boolean; premium: boolean; notes: string; session: Session | null }): CreationBlock | null {
+export function creationBlock(s: { online: boolean; premium: boolean; notes: string; aiAllowed: boolean; session: Session | null }): CreationBlock | null {
   if (s.session && s.session.status !== 'FAILED') return 'exists';
   if (!s.notes.trim()) return 'notes';
   if (!s.premium) return 'premium';
   if (!s.online) return 'offline';
+  if (!s.aiAllowed) return 'permission';
   return null;
 }

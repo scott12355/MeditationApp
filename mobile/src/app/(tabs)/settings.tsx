@@ -25,7 +25,7 @@ export default function Settings() {
 }
 
 function Options() {
-  const { premium, reminder, setReminder, shareUsage, setShareUsage, signOut } = useApp();
+  const { premium, reminder, setReminder, shareUsage, setShareUsage, aiAllowed, setAiAllowed, signOut } = useApp();
   const profile = useProfile();
   const { track } = useAudio();
   const { insets, column } = useLayout();
@@ -87,6 +87,17 @@ function Options() {
 
       <View style={{ gap: 8 }}>
         <Group>
+          <Row first label="Meditations written by AI">
+            <Switch style={{ alignSelf: 'center' }} accessibilityLabel="Meditations written by AI" value={aiAllowed} onValueChange={setAiAllowed} {...switchColors} />
+          </Row>
+        </Group>
+        <T as="small" tint={color.mute} style={{ paddingHorizontal: 18 }}>
+          Sends your moods and notes from the past week to {config.writer.name}, {config.writer.about}, when you ask for a meditation. While this is off, nothing is sent there.
+        </T>
+      </View>
+
+      <View style={{ gap: 8 }}>
+        <Group>
           <Row first label="Share anonymous usage">
             <Switch style={{ alignSelf: 'center' }} accessibilityLabel="Share anonymous usage" value={shareUsage} onValueChange={setShareUsage} {...switchColors} />
           </Row>
@@ -97,7 +108,8 @@ function Options() {
       </View>
 
       <Group>
-        <Row first label="Privacy Policy" onPress={() => WebBrowser.openBrowserAsync(config.privacyUrl)} />
+        <Row first label="How your data is used" onPress={() => router.push('/data-use')} />
+        <Row label="Privacy Policy" onPress={() => WebBrowser.openBrowserAsync(config.privacyUrl)} />
         <Row label="Terms and Conditions" onPress={() => WebBrowser.openBrowserAsync(config.termsUrl)} />
       </Group>
 
