@@ -121,6 +121,7 @@ function Sky({ mood, top, width, centre, height, ground, figure, bare }: { mood:
 function CheckInForm({ saved, onDone }: { saved?: CheckIn; onDone?: () => void }) {
   const { today, online, current, trouble, saveCheckIn, create } = useData();
   const { premium } = useApp();
+  const { wide } = useLayout();
   const [notes, setNotes] = useState(saved?.notes ?? '');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -198,7 +199,7 @@ function CheckInForm({ saved, onDone }: { saved?: CheckIn; onDone?: () => void }
             style={styles.mood}
           >
             <View style={[styles.ring, mood === m.value && { borderColor: color.ink }]}>
-              <Stamp mood={m.value} size={46} />
+              <Stamp mood={m.value} size={46} outlined={wide} />
             </View>
             <T as="tiny" bold={mood === m.value} maxFontSizeMultiplier={1.2} numberOfLines={1}>
               {m.label}

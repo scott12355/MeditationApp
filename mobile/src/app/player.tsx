@@ -37,7 +37,7 @@ function Sitting() {
   // With room to spare it sits halfway, where iPhone Duo folds when it stands half open.
   const ground = wide ? height * 0.74 : roomy ? height / 2 : Math.min(height * 0.576, height - insets.bottom - 302);
   const horizon = ground + 34;
-  const rx = Math.min(roomy ? 230 : 160, sky.content / 2 - 15);
+  const rx = Math.min(roomy ? 230 : 160, sky.content / 2 - 15, wide ? centre - 54 : Infinity);
   const ry = Math.min(roomy ? 520 : 330, horizon - insets.top - 60);
   const figure = big ? Math.min(big, Math.floor((ry - 60) / 1.05)) : 196;
   const shown = dragging ?? progress;

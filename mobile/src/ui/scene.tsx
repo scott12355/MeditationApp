@@ -20,14 +20,14 @@ export function Figure({ width, mood = 4, style }: { width: number; mood?: numbe
 /** A curved horizon across its sky. `bow` is how far the middle rises. */
 export function Hill({ top, width, height, fill = color.hill, bow = 34 }: { top: number; width: number; height: number; fill?: string; bow?: number }) {
   return (
-    <Svg style={{ position: 'absolute', left: 0, top }} width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+    <Svg style={{ position: 'absolute', left: 0, top }} width={width} height={height}>
       <Path d={`M0 ${bow}Q${width / 2} ${-bow} ${width} ${bow}V${height}H0Z`} fill={fill} />
     </Svg>
   );
 }
 
-/** A day in miniature: the sky, sun and hill for one mood. */
-export function Stamp({ mood, size }: { mood: number | null; size: number }) {
+/** A day in miniature: the sky, sun and hill for one mood. `outlined` keeps its edge where the sky behind it matches. */
+export function Stamp({ mood, size, outlined }: { mood: number | null; size: number; outlined?: boolean }) {
   const m = moodOf(mood);
   return (
     <View style={[styles.stamp, { width: size, height: size, borderRadius: size / 2, backgroundColor: m?.sky ?? '#E3DEC2' }]}>
@@ -37,6 +37,7 @@ export function Stamp({ mood, size }: { mood: number | null; size: number }) {
           <Path d="M0 29Q20 23.5 40 29V40H0Z" fill={color.hill} />
         </Svg>
       )}
+      {outlined && <View style={[StyleSheet.absoluteFill, { borderRadius: size / 2, borderWidth: 1.5, borderColor: 'rgba(31,59,82,0.22)' }]} />}
     </View>
   );
 }

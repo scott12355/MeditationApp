@@ -10,7 +10,7 @@ import { notificationsAllowed, pendingOldReminder, scheduleDaily } from '../plat
 import { shop } from '../platform/purchases';
 import { recordings } from '../platform/recordings';
 import { secrets } from '../platform/secrets';
-import { firstReminder, type Reminder } from './reminder';
+import { checkReminder, type Reminder } from './reminder';
 import { createSession, type Session } from './session';
 
 export type SoundId = 'none' | 'ambient' | 'nature' | 'rain' | 'ocean';
@@ -63,6 +63,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   const [sessionEnded, setSessionEnded] = useState(false);
 
   const ended = useRef(() => {});
+  const reminderPicked = useRef(false);
   const cognito = useMemo(() => createCognito(config), []);
   const session: Session = useMemo(() => createSession({ cognito, storage: secrets, onEnded: () => ended.current() }), [cognito]);
   const api = useMemo(() => createLucenApi({ url: config.graphql, token: session.token, refresh: session.refresh }), [session]);
@@ -91,11 +92,17 @@ export function AppProvider({ children }: PropsWithChildren) {
       setShareUsageState(savedShare !== '0');
       analytics.allow(savedShare !== '0');
       const old = usedOldApp();
-      let r: Reminder = savedReminder ? JSON.parse(savedReminder) : firstReminder({ usedOldApp: old, pending: await pendingOldReminder().catch(() => null) });
-      if (r.on && !(await notificationsAllowed().catch(() => false))) r = { ...r, on: false };
-      await s.setSetting('reminder', JSON.stringify(r));
-      setReminderState(r);
-      scheduleDaily(r).catch(() => {});
+      const saved: Reminder | null = savedReminder ? JSON.parse(savedReminder) : null;
+      if (saved) setReminderState(saved);
+      checkReminder({ saved, usedOldApp: old, pending: pendingOldReminder, allowed: notificationsAllowed })
+        .then((r) => {
+          // Someone may have picked a time while iOS was answering.
+          if (reminderPicked.current) return;
+          setReminderState(r);
+          s.setSetting('reminder', JSON.stringify(r));
+          return scheduleDaily(r);
+        })
+        .catch(() => {});
       if (savedSound) setSoundState(savedSound as SoundId);
       setOnboarded(seen === '1' || old);
       const p = await session.restore().catch(() => null);
@@ -121,6 +128,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       store!.setSetting('onboarded', '1');
     },
     setReminder(r) {
+      reminderPicked.current = true;
       setReminderState(r);
       store!.setSetting('reminder', JSON.stringify(r));
       scheduleDaily(r).catch(() => {});
