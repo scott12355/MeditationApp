@@ -54,7 +54,7 @@ const statusBar = (tint) => `
 
 /** A simulator screenshot from captures/, with its status bar swapped for a tidy one. `top` is the colour behind it. */
 const capture = (name, top, tint = '#000') => `
-  <image href="data:image/png;base64,${read(`./captures/${name}.png`, 'base64')}" width="402" height="874"/>
+  <image href="data:image/png;base64,${read(`./captures/iphone/${name}.png`, 'base64')}" width="402" height="874"/>
   <rect width="402" height="54" fill="${top}"/>
   ${statusBar(tint)}`;
 
@@ -83,7 +83,7 @@ function player(chrome) {
         ${chrome ? `${statusBar('#000')}
           <circle cx="42" cy="90" r="22" fill="#FDFCF4" fill-opacity=".75"/>
           <path transform="translate(31 79) scale(.9167)" d="M5 9l7 7 7-7" fill="none" stroke="${color.ink}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-          <text x="201" y="707" text-anchor="middle" font-family="Inter" font-size="15" fill="#fff">Thursday 24 December</text>` : ''}
+          <text x="201" y="707" text-anchor="middle" font-family="Inter" font-size="15" fill="#fff">Friday 25 December</text>` : ''}
         <g transform="translate(0 ${ground + 78})">
           <rect x="20" width="362" height="6" rx="3" fill="#fff" opacity=".35"/>
           <rect x="20" width="90" height="6" rx="3" fill="${color.sun}"/>
@@ -173,28 +173,84 @@ const screenshots = {
   '5-history': `
     ${plain(color.cream)}
     <g text-anchor="middle" fill="${color.ink}" font-size="122" letter-spacing="-3"><text x="603" y="236">See your month</text><text x="603" y="370">in suns</text></g>
-    <svg y="500" width="1206" height="1115" viewBox="0 205 1206 1115"><image href="data:image/png;base64,${read('./captures/history.png', 'base64')}" width="1206" height="2622"/></svg>
+    <svg y="500" width="1206" height="1115" viewBox="0 205 1206 1115"><image href="data:image/png;base64,${read('./captures/iphone/history.png', 'base64')}" width="1206" height="2622"/></svg>
     <circle cx="603" cy="1985" r="290" fill="${color.sun}"/>
     <path d="M0 2290Q603 2070 1206 2290V2622H0Z" fill="${color.hill}"/>
     ${figure(603, 2330, 580)}`,
   '6-practice': screenshot({
     caption: ['Keep your', 'practice going'],
-    screen: capture('practice', color.cream),
+    screen: capture('practice', color.night, '#fff'),
     backdrop: plain(skies[0]) + day,
   }),
 };
 
-// The two iPhone sizes App Store Connect asks for. The drawing is scaled to each.
-const sizes = { 'iphone-6.3': [1206, 2622], 'iphone-6.9': [1320, 2868] };
-for (const [folder, [width, height]] of Object.entries(sizes)) {
-  mkdirSync(new URL(`screenshots/${folder}/`, import.meta.url), { recursive: true });
-  for (const [name, drawing] of Object.entries(screenshots)) {
-    images.push({
-      file: `screenshots/${folder}/${name}.png`,
-      width,
-      height,
-      drawing: `<svg width="${width}" height="${height}" viewBox="0 0 1206 2622" preserveAspectRatio="xMidYMid slice">${drawing}</svg>`,
-    });
+const captions = {
+  '1-player': 'Meditation made for your day',
+  '2-today': 'Start with how you feel',
+  '3-breathing': 'Breathe with the sun',
+  '4-breathe': 'A breath for any moment',
+  '5-history': 'See your month in suns',
+  '6-practice': 'Keep your practice going',
+};
+
+/** The same six for iPad and iPhone Duo, drawn around the screens that capture.mjs saves. */
+function bigScreenshot(name, { width, height, folder, size, top, left = (width - size) / 2, ratio, bezel, radius, font, notes, extra }) {
+  const screen = name.slice(2);
+  const tall = size * ratio;
+  const tint = name === '3-breathing' ? color.skin : color.ink;
+  const mid = width / 2;
+  const evening = ['3-breathing', '4-breathe'].includes(name);
+  const back = {
+    '1-player': sky(mid, height * 0.55, [0.36, 0.5, 0.62, 0.8].map((r) => r * Math.max(width, height))),
+    '2-today': plain(skies[3]),
+    '3-breathing': plain(color.night),
+    '4-breathe': plain(skies[4]),
+    '5-history': plain(skies[1]),
+    '6-practice': plain(skies[0]),
+  }[name];
+  const y = height * 0.8;
+  const lines = width < 2000 ? wrap(captions[name]) : [captions[name]];
+  return `
+    ${back}
+    <path d="M0 ${y}Q${mid} ${y - height * 0.09} ${width} ${y}V${height}H0Z" fill="${evening ? color.nightHill : color.hill}"/>
+    <path d="M0 ${height * 0.91}Q${width * 0.35} ${height * 0.88} ${width * 0.6} ${height * 0.915}T${width} ${height * 0.9}V${height}H0Z" fill="${evening ? color.nightGround : color.land}"/>
+    <g text-anchor="middle" fill="${tint}" font-size="${font}" letter-spacing="${-font / 40}">
+      ${lines.map((line, i) => `<text x="${mid}" y="${notes.caption + i * font * 1.1}">${line}</text>`).join('')}
+      ${name === '1-player' ? `<text x="${mid}" y="${notes.plus}" font-size="${font * 0.46}" letter-spacing="0">With Lucen+</text>` : ''}
+    </g>
+    <rect x="${left - bezel}" y="${top - bezel}" width="${size + bezel * 2}" height="${tall + bezel * 2}" rx="${radius + bezel}" fill="${name === '3-breathing' ? '#0C1C2C' : color.ink}"/>
+    <clipPath id="big"><rect x="${left}" y="${top}" width="${size}" height="${tall}" rx="${radius}"/></clipPath>
+    <g clip-path="url(#big)">
+      <image href="data:image/png;base64,${read(`./captures/${folder}/${screen}.png`, 'base64')}" x="${left}" y="${top}" width="${size}" height="${tall}"/>
+      ${extra ? extra({ left, top, size, tall }) : ''}
+    </g>`;
+}
+
+/** Two lines of about the same length. */
+function wrap(text) {
+  const words = text.split(' ');
+  const splits = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]);
+  return splits.sort((a, b) => Math.max(...a.map((t) => t.length)) - Math.max(...b.map((t) => t.length)))[0];
+}
+
+/** The fold down the middle of an open iPhone Duo. */
+const fold = ({ left, top, size, tall }) => `<rect x="${left + size / 2 - 1.5}" y="${top}" width="3" height="${tall}" fill="#000" opacity=".1"/>`;
+
+const ALL = Object.keys(screenshots);
+// The sizes App Store Connect takes for each device.
+const sets = [
+  { out: 'iphone-6.3', width: 1206, height: 2622, names: ALL },
+  { out: 'iphone-6.9', width: 1320, height: 2868, names: ALL },
+  { out: 'ipad-13', width: 2752, height: 2064, names: ALL, folder: 'ipad', size: 2130, ratio: 1032 / 1376, top: 372, bezel: 44, radius: 34, font: 146, notes: { caption: 196, plus: 282 } },
+  { out: 'iphone-duo-open', width: 2853, height: 2007, names: ALL, folder: 'duo-open', size: 2190, ratio: 669 / 951, top: 372, bezel: 34, radius: 90, font: 150, notes: { caption: 200, plus: 290 }, extra: fold },
+  { out: 'iphone-duo-closed', width: 1398, height: 2034, names: ['1-player', '2-today', '3-breathing', '5-history'], folder: 'duo-closed', size: 960, ratio: 678 / 466, top: 500, bezel: 30, radius: 96, font: 120, notes: { caption: 176, plus: 392 } },
+];
+for (const set of sets) {
+  mkdirSync(new URL(`screenshots/${set.out}/`, import.meta.url), { recursive: true });
+  for (const name of set.names) {
+    const file = `screenshots/${set.out}/${name}.png`;
+    const drawing = set.folder ? bigScreenshot(name, set) : `<svg width="${set.width}" height="${set.height}" viewBox="0 0 1206 2622" preserveAspectRatio="xMidYMid slice">${screenshots[name]}</svg>`;
+    images.push({ file, width: set.width, height: set.height, drawing });
   }
 }
 

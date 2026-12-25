@@ -23,7 +23,7 @@ Test on a real iPad too, in both directions and in a small window. iPad support 
 In App Store Connect:
 
 - [ ] Fill in the [privacy form](store-privacy-form.md)
-- [ ] Add the header, search results image and iPhone screenshots. An app that runs on iPad needs iPad screenshots as well, and those aren't made yet. The others are in [PR 4](https://github.com/scott12355/MeditationApp/pull/4), which says where each one goes
+- [ ] Add the header, search results image, and the iPhone, iPad and iPhone Duo screenshots. They are in `app-store/`, and its README says where each one goes
 - [ ] Write what's new, and say that people need to sign in once after updating
 - [ ] Give App Review a test account that has Lucen+, because the app can't be used without signing in
 
