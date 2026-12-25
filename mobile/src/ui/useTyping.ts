@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
-import { Keyboard, type ScrollView, type View } from 'react-native';
+import { Dimensions, Keyboard, type ScrollView, type KeyboardEvent, type View } from 'react-native';
 
 import { useLayout } from './useLayout';
 
 /** How far to scroll so a form's last button shows above the keyboard. Both are measured from the top. */
 export const scrollToClear = ({ button, keyboard }: { button: number; keyboard: number }) => Math.max(0, Math.ceil(button + 12 - keyboard));
+
+/** An iPad can put its keyboard away while the note stays in focus, leaving only a bar of shortcuts. */
+export const isUp = ({ keyboard, screen }: { keyboard: number; screen: number }) => screen - keyboard > 120;
+const up = (e: KeyboardEvent) => isUp({ keyboard: e.endCoordinates.screenY, screen: Dimensions.get('screen').height });
 
 /**
  * True while the keyboard is up, changing along with it. `scroll` goes back to the top, because a shorter layout
@@ -29,15 +33,20 @@ export function useTyping(scroll?: RefObject<ComponentRef<typeof ScrollView> | n
     const listeners = [
       Keyboard.addListener('keyboardWillShow', (e) => {
         Keyboard.scheduleLayoutAnimation(e);
-        setTyping(true);
+        setTyping(up(e));
       }),
       Keyboard.addListener('keyboardDidShow', (e) => {
+        if (!up(e)) return;
         keyboard.current = e.endCoordinates.screenY;
         settle();
       }),
       // The keyboard can move to its new place before or after the screen does.
       Keyboard.addListener('keyboardDidChangeFrame', (e) => {
         if (keyboard.current === null || keyboard.current === e.endCoordinates.screenY) return;
+        if (!up(e)) {
+          keyboard.current = null;
+          return setTyping(false);
+        }
         keyboard.current = e.endCoordinates.screenY;
         settle();
       }),

@@ -15,7 +15,8 @@ import { useTyping } from './useTyping';
 export function AuthScreen({ title, message, mood = 4, tall, words, back = true, children }: PropsWithChildren<{ title: string; message?: string; mood?: Mood; tall?: boolean; words?: number; back?: boolean }>) {
   const { width, height, insets, wide, figure: big, sky, page } = useLayout();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const typing = useTyping(tall ? scroll : undefined);
+  const form = useRef<ComponentRef<typeof View>>(null);
+  const typing = useTyping(tall ? scroll : undefined, wide ? form : undefined);
   const small = typing && !wide;
   const scene = wide ? height : sceneHeight({ height, top: insets.top, tall: !!tall, typing, words: words && words + insets.bottom });
   const figure = wide ? big! : small ? 62 : tall ? sceneFigure({ scene, top: insets.top, most: big ?? (words ? 250 : 190) }) : 124;
@@ -48,12 +49,14 @@ export function AuthScreen({ title, message, mood = 4, tall, words, back = true,
         keyboardDismissMode="interactive"
       >
         {wide ? null : above}
-        <View style={{ flexGrow: wide ? 0 : 1, backgroundColor: wide ? 'transparent' : color.cream, ...sides(page), paddingTop: 20 + (wide ? insets.top : 0), paddingBottom: Math.max(wide ? height - ground : 0, insets.bottom + 4, 20), gap: 16 }}>
-          <View style={{ gap: 6 }}>
-            <T as="title">{title}</T>
-            {message ? <T>{message}</T> : null}
+        <View style={{ flexGrow: wide ? 0 : 1, backgroundColor: wide ? 'transparent' : color.cream, ...sides(page), paddingTop: 20 + (wide ? insets.top : 0), paddingBottom: Math.max(wide ? height - ground : 0, insets.bottom + 4, 20) }}>
+          <View ref={form} collapsable={false} style={{ flexGrow: wide ? 0 : 1, gap: 16 }}>
+            <View style={{ gap: 6 }}>
+              <T as="title">{title}</T>
+              {message ? <T>{message}</T> : null}
+            </View>
+            <Tints value={wide ? onSky : onCream}>{children}</Tints>
           </View>
-          <Tints value={wide ? onSky : onCream}>{children}</Tints>
         </View>
       </ScrollView>
     </View>
