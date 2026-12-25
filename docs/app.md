@@ -56,10 +56,7 @@ RevenueCat holds the plans and says who has Lucen+. The app shows whatever Reven
 
 ## Permission for AI
 
-Apple's [guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/) wants a clear yes before personal data goes to another company's AI. So there is a tick box, empty to start with, that names the AI:
-
-- **Sign up** has it above the button. Leaving it empty doesn't stop anyone making an account.
-- **Today** shows it to anyone who hasn't agreed yet, with or without Lucen+, such as people from version 2. Nothing is sent to the AI until it is ticked. The check-in, diary and breathing exercises work without it.
+Apple's [guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/) wants a clear yes before personal data goes to another company's AI. So there is a tick box, empty to start with, that names the AI. It is on Today, above "Create my meditation", for anyone who hasn't agreed yet, with or without Lucen+. Nothing is sent to the AI until it is ticked. The check-in, diary and breathing exercises work without it.
 
 The [terms and privacy policy](website.md#privacy-policy-and-terms) have the detail.
 

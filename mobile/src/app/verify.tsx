@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { analytics } from '@/platform/analytics';
 import { useApp } from '@/state/app';
-import { signUpFor } from '@/state/pendingSignUp';
+import { passwordFor } from '@/state/pendingSignUp';
 import { AuthScreen } from '@/ui/AuthScreen';
 import { Button, Field, Group, Problem, T, TextButton } from '@/ui/kit';
 import { useAttempt } from '@/ui/useAttempt';
@@ -23,8 +23,8 @@ export default function Verify() {
       async () => {
         await cognito.confirmSignUp(email, code);
         analytics.track('sign_up');
-        const made = signUpFor(email);
-        if (made) await signIn(email, made.password, made.aiAllowed).catch(byHand);
+        const password = passwordFor(email);
+        if (password) await signIn(email, password).catch(byHand);
         else byHand();
       },
       // Cognito says this when the address is already confirmed.
