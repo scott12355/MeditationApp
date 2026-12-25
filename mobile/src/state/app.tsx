@@ -1,4 +1,5 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
+import { AppState } from 'react-native';
 
 import { createCognito, type Profile } from '../api/cognito';
 import { createLucenApi, type LucenApi } from '../api/lucen';
@@ -75,9 +76,7 @@ export function AppProvider({ children }: PropsWithChildren) {
 
   const leave = useCallback(() => {
     setProfile(null);
-    setPremium(false);
     setAiAllowedState(false);
-    shop.forget().catch(() => {});
   }, []);
   ended.current = () => {
     setSessionEnded(true);
@@ -87,7 +86,6 @@ export function AppProvider({ children }: PropsWithChildren) {
   const enter = useCallback(async (s: Store, p: Profile) => {
     setAiAllowedState((await s.agreedWriter(p.sub).catch(() => null)) === config.writer.id);
     setProfile(p);
-    shop.identify(p).then(setPremium).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -118,6 +116,13 @@ export function AppProvider({ children }: PropsWithChildren) {
       }, 2000);
     })();
   }, [enter, session]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') shop.check().catch(() => {});
+    });
+    return () => sub.remove();
+  }, []);
 
   const value: App = {
     ready: store !== null,

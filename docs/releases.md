@@ -9,7 +9,8 @@ Version 2.3 is in the App Store. Version 3.0.0, the React Native app, is ready t
 Test on a real iPhone, through TestFlight:
 
 - [ ] Update over version 2.3 and sign in. Check-ins and breathing sessions the old app hadn't uploaded should appear
-- [ ] An existing subscriber still has Lucen+ after updating
+- [ ] Set both Lucen+ product IDs in `mobile/src/config.ts`, from App Store Connect, Subscriptions
+- [ ] Make a free meditation without Lucen+, and see the number left go down
 - [ ] Buy Lucen+, cancel partway through buying, and restore it on a fresh install. TestFlight charges nothing
 - [ ] Check in, make a meditation, leave the app while it is being made, then play it
 - [ ] Lock screen: artwork, pause and the 15-second skips
@@ -25,7 +26,7 @@ In App Store Connect:
 - [ ] Fill in the [privacy form](store-privacy-form.md)
 - [ ] Add the header, search results image, and the iPhone, iPad and iPhone Duo screenshots. They are in `app-store/`, and its README says where each one goes
 - [ ] Write what's new, and say that people need to sign in once after updating
-- [ ] Give App Review a test account that has Lucen+, because the app can't be used without signing in
+- [ ] Give App Review a test account, because the app can't be used without signing in. They can buy Lucen+ without being charged
 
 On the website:
 

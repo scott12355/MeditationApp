@@ -37,6 +37,12 @@ test('the tick box takes its room from the sky, not from the create button', () 
   expect(todayScene({ ...phone, asking: true }).height).toBe(todayScene(phone).height - 58);
 });
 
+test('the free goes and the support line take theirs from the sky too', () => {
+  const phone = { ...calm, height: 874, top: 62, bottom: 83 };
+  expect(todayScene({ ...phone, counting: true }).height).toBe(todayScene(phone).height - 34);
+  expect(todayScene({ ...phone, supporting: true }).height).toBe(todayScene(phone).height - 58);
+});
+
 test('an iPhone keeps the scene it had', () => {
   expect(todayScene({ ...calm, height: 874, top: 62, bottom: 83 })).toEqual({ height: 450, ground: 392, figure: 168, bare: false });
 });

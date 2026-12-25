@@ -14,12 +14,13 @@ export function sessionForDay<T extends Session>(sessions: T[], day: string): T 
   );
 }
 
-export type CreationBlock = 'exists' | 'notes' | 'premium' | 'offline' | 'permission';
+/** `open` is whether Lucen+ or a free one allows it. */
+export type CreationBlock = 'exists' | 'notes' | 'plus' | 'offline' | 'permission';
 
-export function creationBlock(s: { online: boolean; premium: boolean; notes: string; aiAllowed: boolean; session: Session | null }): CreationBlock | null {
+export function creationBlock(s: { online: boolean; open: boolean; notes: string; aiAllowed: boolean; session: Session | null }): CreationBlock | null {
   if (s.session && s.session.status !== 'FAILED') return 'exists';
+  if (!s.open) return 'plus';
   if (!s.notes.trim()) return 'notes';
-  if (!s.premium) return 'premium';
   if (!s.online) return 'offline';
   if (!s.aiAllowed) return 'permission';
   return null;

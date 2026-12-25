@@ -1,66 +1,91 @@
-import Purchases, { type CustomerInfo, type PurchasesPackage } from 'react-native-purchases';
+import {
+  ErrorCode, fetchProducts, finishTransaction, getAvailablePurchases, initConnection, isEligibleForIntroOfferIOS, purchaseUpdatedListener,
+  requestPurchase, restorePurchases, type ProductSubscriptionIOS, type Purchase,
+} from 'expo-iap';
 
-import type { Profile } from '../api/cognito';
 import { config } from '../config';
+import { newestProof, toPlan } from '../lib/plans';
 import { previewShop } from './previewShop';
-import type { Plan, Shop } from './shop';
+import type { Shop } from './shop';
 
-const isPremium = (info: CustomerInfo) => Object.keys(info.entitlements.active).length > 0;
-const packages = new Map<string, PurchasesPackage>();
+let connection: Promise<void> | null = null;
+/** Connects once. After a failure, the next call tries again. */
+function connect() {
+  connection ??= initConnection()
+    .then((ok) => {
+      if (!ok) throw new Error('The App Store isn’t available.');
+    })
+    .catch((e) => {
+      connection = null;
+      throw e;
+    });
+  return connection;
+}
 
-const periodOf = (p: PurchasesPackage): Plan['period'] => (p.packageType === 'ANNUAL' ? 'year' : p.packageType === 'MONTHLY' ? 'month' : 'other');
+let changed: (premium: boolean) => void = () => {};
+
+async function proof() {
+  await connect();
+  return newestProof(await getAvailablePurchases({ onlyIncludeActiveItemsIOS: true }));
+}
+
+async function check() {
+  const premium = (await proof()) !== null;
+  changed(premium);
+  return premium;
+}
+
+/** Tells Apple it has been delivered. If this fails, Apple sends it again next time. */
+const finish = (purchase: Purchase) => finishTransaction({ purchase, isConsumable: false }).catch(() => {});
+
+async function trialAllowed(p: ProductSubscriptionIOS) {
+  return p.subscriptionGroupIdIOS ? isEligibleForIntroOfferIOS(p.subscriptionGroupIdIOS).catch(() => false) : false;
+}
 
 const appStore: Shop = {
   start(onChange) {
-    Purchases.configure({ apiKey: config.revenueCatKey });
-    Purchases.addCustomerInfoUpdateListener((info) => onChange(isPremium(info)));
-  },
-
-  /** The old app identified people by account id or, for some, by email. Both keep the purchases they already have. */
-  async identify(p: Profile) {
-    const current = await Purchases.getAppUserID();
-    if (current !== p.sub && current !== p.email) await Purchases.logIn(p.sub);
-    await Purchases.setAttributes({
-      $email: p.email, $displayName: `${p.givenName} ${p.familyName}`.trim(), first_name: p.givenName, last_name: p.familyName, user_id: p.sub,
+    changed = onChange;
+    // Renewals, purchases a parent has just approved, and ones made on another device.
+    purchaseUpdatedListener(async (purchase) => {
+      if (purchase.purchaseState === 'purchased') await finish(purchase);
+      check().catch(() => {});
     });
-    return isPremium(await Purchases.getCustomerInfo());
+    check().catch(() => {});
   },
 
-  async forget() {
-    if (!(await Purchases.isAnonymous())) await Purchases.logOut();
-  },
+  check: async () => void (await check()),
+  proof,
 
   async plans() {
-    const available = (await Purchases.getOfferings()).current?.availablePackages ?? [];
-    packages.clear();
-    return available
-      .map((p): Plan => {
-        packages.set(p.identifier, p);
-        const intro = p.product.introPrice;
-        return {
-          id: p.identifier, period: periodOf(p), title: p.product.title, price: p.product.priceString,
-          monthly: periodOf(p) === 'year' ? p.product.pricePerMonthString : null,
-          trial: intro && intro.price === 0 ? { count: intro.periodNumberOfUnits * intro.cycles, unit: intro.periodUnit.toLowerCase() } : null,
-        };
-      })
-      .sort((a, b) => Number(b.period === 'year') - Number(a.period === 'year'));
+    await connect();
+    const { year, month } = config.products;
+    const products = ((await fetchProducts({ skus: [year, month], type: 'subs' })) ?? []) as ProductSubscriptionIOS[];
+    const plans = await Promise.all(products.map(async (p) => toPlan(p, await trialAllowed(p))));
+    return plans.sort((a, b) => Number(b.period === 'year') - Number(a.period === 'year'));
   },
 
   async buy(id) {
     try {
-      const { customerInfo } = await Purchases.purchasePackage(packages.get(id)!);
-      if (!isPremium(customerInfo)) return 'pending';
-      await Purchases.setAttributes({ last_purchase: new Date().toISOString() });
-      return 'bought';
+      await connect();
+      const result = await requestPurchase({ request: { apple: { sku: id } }, type: 'subs' });
+      const purchase = [result].flat().find((p) => p?.productId === id);
+      if (purchase?.purchaseState === 'pending') return 'pending';
+      if (purchase) await finish(purchase);
     } catch (e: any) {
-      if (e.userCancelled) return 'cancelled';
-      if (e.code === Purchases.PURCHASES_ERROR_CODE.PAYMENT_PENDING_ERROR) return 'pending';
-      throw e;
+      if (e.code === ErrorCode.UserCancelled) return 'cancelled';
+      if (e.code === ErrorCode.DeferredPayment || e.code === ErrorCode.Pending) return 'pending';
+      if (e.code !== ErrorCode.AlreadyOwned) throw e;
     }
+    if (!(await check())) throw new Error('The App Store has no subscription yet.');
+    return 'bought';
   },
 
-  restore: async () => isPremium(await Purchases.restorePurchases()),
+  async restore() {
+    await connect();
+    await restorePurchases();
+    return check();
+  },
 };
 
-/** Automated tests must not create customers in RevenueCat. */
+/** Automated tests can't sign in to the App Store. */
 export const shop = config.mockUrl ? previewShop : appStore;

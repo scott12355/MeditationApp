@@ -1,4 +1,5 @@
 import type { BreathingRecord, CheckIn, Meditation } from '../api/lucen';
+import type { Allowance } from '../lib/allowance';
 
 /** The part of expo-sqlite the app uses, so the same SQL can be tested on Node. */
 export type Db = {
@@ -28,6 +29,7 @@ const BREATHING_COLUMNS = `id, technique_id AS techniqueId, technique_name AS te
 const toBreathing = (r: any): BreathingRecord => ({ ...r, completed: !!r.completed });
 
 const writerKey = (userId: string) => `writer:${userId}`;
+const allowanceKey = (userId: string) => `allowance:${userId}`;
 
 export async function openStore(db: Db) {
   await db.execAsync(SCHEMA);
@@ -36,6 +38,10 @@ export async function openStore(db: Db) {
     db.runAsync('INSERT OR IGNORE INTO breathing VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [
       b.id, userId, b.techniqueId, b.techniqueName, b.startedAt, b.endedAt, b.completedCycles, b.totalCycles, b.seconds, b.completed ? 1 : 0, b.updatedAt, sent,
     ]);
+
+  const getSetting = async (key: string) => (await db.getAllAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', [key]))[0]?.value ?? null;
+  const setSetting = (key: string, value: string) =>
+    db.runAsync('INSERT INTO settings VALUES (?,?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [key, value]);
 
   return {
     // Check-ins
@@ -92,19 +98,24 @@ export async function openStore(db: Db) {
     },
 
     // Settings
-    getSetting: async (key: string) => (await db.getAllAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', [key]))[0]?.value ?? null,
-    setSetting: (key: string, value: string) =>
-      db.runAsync('INSERT INTO settings VALUES (?,?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [key, value]),
+    getSetting,
+    setSetting,
 
     // Which AI someone agreed can be sent their moods and notes. Kept for each person, as a phone can have several.
-    agreedWriter: async (userId: string) => (await db.getAllAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', [writerKey(userId)]))[0]?.value || null,
-    setAgreedWriter: (userId: string, writer: string | null) =>
-      db.runAsync('INSERT INTO settings VALUES (?,?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [writerKey(userId), writer ?? '']),
+    agreedWriter: async (userId: string) => (await getSetting(writerKey(userId))) || null,
+    setAgreedWriter: (userId: string, writer: string | null) => setSetting(writerKey(userId), writer ?? ''),
+
+    /** The free meditations left when the backend was last asked, for when there is no connection. */
+    async allowance(userId: string): Promise<Allowance | null> {
+      const saved = await getSetting(allowanceKey(userId));
+      return saved && JSON.parse(saved);
+    },
+    setAllowance: (userId: string, a: Allowance) => setSetting(allowanceKey(userId), JSON.stringify(a)),
 
     /** Removes everything kept for one person, after their account is deleted. */
     async forget(userId: string) {
       for (const table of ['meditations', 'check_ins', 'breathing']) await db.runAsync(`DELETE FROM ${table} WHERE user_id = ?`, [userId]);
-      await db.runAsync('DELETE FROM settings WHERE key = ?', [writerKey(userId)]);
+      for (const key of [writerKey(userId), allowanceKey(userId)]) await db.runAsync('DELETE FROM settings WHERE key = ?', [key]);
     },
   };
 }

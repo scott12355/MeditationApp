@@ -25,12 +25,15 @@ export const config = {
   ...(mockUrl && { graphql: `${mockUrl}/graphql`, umami: null }),
   mockUrl,
   cognitoUrl: mockUrl ? `${mockUrl}/cognito` : undefined,
-  revenueCatKey: 'appl_jOuHsNSjVHqUMcFuDJjBIqrePRv',
+  /** Lucen+ in App Store Connect, under Subscriptions. */
+  products: { year: 'TODO_YEARLY', month: 'TODO_MONTHLY' },
   /**
    * The AI that is sent people's moods and notes to write their meditations. The backend decides which one it is, so change
    * both together. The website's terms and privacy policy name it too. Everyone is asked again when `id` changes, because they only agreed to the one before.
    */
   writer: { id: 'claude-bedrock', name: 'Anthropic’s Claude AI', about: 'which Amazon runs in the UK or EU', promise: 'Amazon says it doesn’t share this with Anthropic or use it to train AI.' },
+  /** Free helplines by country, from a charity. */
+  supportUrl: 'https://befrienders.org/find-support-now/',
   privacyUrl: 'https://lucen.uk/privacy-policy',
   termsUrl: 'https://lucen.uk/terms-and-conditions',
 };

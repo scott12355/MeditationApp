@@ -10,6 +10,10 @@ These are Scott's choices unless the line says otherwise. "Not recorded" means n
 |---|---|---|
 | 24 Dec 2026 | Rebuild the app in React Native, with every feature of the .NET one and the same backend | The old app looked dated, and it should feel native |
 | 25 Dec 2026 | Layouts for iPad and iPhone Duo, merged into `main` | Not recorded |
+| 25 Dec 2026 | Five free meditations, then one a week. Lucen+ is one a day | People can try Lucen before paying * |
+| 25 Dec 2026 | Buy Lucen+ straight from Apple instead of through RevenueCat | The same as Glass Class. Nobody had a subscription to move |
+| 25 Dec 2026 | On a very low day, a line that leads to free helplines | Someone having a very bad day should be able to find a person to talk to * |
+| 25 Dec 2026 | The helplines come from Befrienders Worldwide (Claude's choice) | The first pick, findahelpline.com, doesn't allow use by commercial apps |
 | 24 Dec 2026 | Apple only for now, no Android launch | Not recorded |
 | 24 Dec 2026 | Release it as an update to the existing App Store app (Claude's assumption, told to Scott) | Subscribers keep Lucen+, and people keep their history |
 | 24 Dec 2026 | People sign in once after updating (Claude's choice) | The new app can't read the old app's saved sign-in |

@@ -19,6 +19,7 @@ function backend() {
     checkIns: async () => (up(), [...s.checkIns.values()]),
     saveCheckIn: async (_u, c) => { up(); if (s.reject.has(c.day)) throw new ApiError('no'); await s.onSave(); s.checkIns.set(c.day, c); },
     breathing: async () => (up(), [...s.breathing.values()]),
+    allowance: async () => { up(); if (s.reject.has('allowance')) throw new ApiError('no'); return { freeLeft: 4, nextFreeDay: null }; },
     syncBreathing: async (_u, list) => { up(); if (list.length > 25) throw new ApiError('too many'); list.forEach((b) => s.breathing.set(b.id, b)); },
   };
   return { s, api: api as LucenApi };
@@ -117,4 +118,15 @@ test('opening twice keeps the data', async () => {
   const db = nodeDb();
   await (await openStore(db)).saveCheckIn(U, { day: '2026-12-24', notes: 'x', mood: null });
   expect(await (await openStore(db)).checkIns(U)).toHaveLength(1);
+});
+
+test('the free meditations left are remembered, and history still arrives when they can’t be read', async () => {
+  const { s, store, sync } = await setup();
+  await sync.run();
+  expect(await store.allowance(U)).toEqual({ freeLeft: 4, nextFreeDay: null });
+  s.reject.add('allowance');
+  s.meditations = [{ id: 'm1', createdAt: 5, status: 'COMPLETED' }];
+  await sync.run();
+  expect(await store.meditations(U)).toMatchObject([{ id: 'm1' }]);
+  expect(await store.allowance(U)).toEqual({ freeLeft: 4, nextFreeDay: null });
 });

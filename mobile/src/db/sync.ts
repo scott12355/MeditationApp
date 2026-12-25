@@ -31,6 +31,7 @@ export function createSync({ store, api, userId }: { store: Store; api: LucenApi
       api.meditations(userId).then((l) => store.putMeditations(userId, l)),
       api.checkIns(userId).then((l) => store.putCheckIns(userId, l)),
       api.breathing(userId).then((l) => store.putBreathing(userId, l)),
+      tolerate(api.allowance(userId).then((a) => store.setAllowance(userId, a)).then(() => {})),
     ]);
   }
 

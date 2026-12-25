@@ -1,4 +1,4 @@
-import type { CheckIn, LucenApi } from '../api/lucen';
+import { ApiError, type CheckIn, type LucenApi } from '../api/lucen';
 import type { SavedMeditation, Store } from '../db/store';
 import { sessionForDay } from '../lib/today';
 
@@ -19,12 +19,20 @@ export function createMaker({ store, api, files, userId }: { store: Store; api: 
     ensureFile,
 
     /** The script is written from the backend's copy of the check-in, so that has to arrive first. */
-    async create(checkIn: CheckIn) {
+    async create(checkIn: CheckIn, purchase: string | null) {
       await store.saveCheckIn(userId, checkIn);
       const saved = (await store.unsentCheckIns(userId)).find((c) => c.day === checkIn.day)!;
       await api.saveCheckIn(userId, checkIn);
       await store.markCheckInSent(userId, saved.day, saved.version);
-      await store.putMeditations(userId, [await api.createMeditation(userId)]);
+      try {
+        await store.putMeditations(userId, [await api.createMeditation(userId, checkIn.day, purchase)]);
+      } catch (e) {
+        if (!(e instanceof ApiError && e.code === 'AlreadyMade')) throw e;
+        // An earlier request got through and the answer was lost, or it was made on another device.
+        await store.putMeditations(userId, await api.meditations(userId));
+        const made = sessionForDay(await store.meditations(userId), checkIn.day);
+        if (!made || made.status === 'FAILED') throw e;
+      }
     },
 
     async step(day: string): Promise<MakerState> {

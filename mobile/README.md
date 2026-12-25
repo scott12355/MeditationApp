@@ -1,6 +1,6 @@
 # Lucen for iPhone
 
-The React Native version of Lucen. It uses the same AWS backend, the same RevenueCat products and the same bundle id (`com.lucen.ios`) as the .NET MAUI app beside it, so it ships as an update to that app.
+The React Native version of Lucen. It uses the same AWS backend, the same App Store subscriptions and the same bundle id (`com.lucen.ios`) as the .NET MAUI app beside it, so it ships as an update to that app.
 
 ## Run it
 
