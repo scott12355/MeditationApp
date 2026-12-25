@@ -8,3 +8,4 @@
 - Before finishing, run `npm run check`.
 - Screens are in `src/app/`. Logic that can be tested without a phone is in `src/lib`, `src/api`, `src/db` and `src/state`, with tests beside it.
 - `*.web.ts(x)` files only serve the browser preview.
+- Screens lay themselves out with `useLayout()` (`src/ui/useLayout.ts`), from the space they have right now and never from the device's name. iPhone Duo changes size as it opens, so a screen must keep its state when `wide` flips: keep text fields and running sessions in the same place in the tree.

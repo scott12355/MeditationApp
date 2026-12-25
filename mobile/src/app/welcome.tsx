@@ -14,6 +14,9 @@ const pages: { title: string; message: string; mood: Mood }[] = [
   { title: 'A nudge each day', message: 'Pick a time and Lucen will remind you to check in. You can change it in Settings.', mood: 5 },
 ];
 
+/** Title, three lines, the reminder time, both buttons and the space between them. Every page keeps the tallest one's room, so the horizon stays put. */
+const WORDS = 330;
+
 export default function Welcome() {
   const { finishOnboarding, reminder, setReminder } = useApp();
   const [page, setPage] = useState(0);
@@ -25,7 +28,7 @@ export default function Welcome() {
   };
 
   return (
-    <AuthScreen {...pages[page]} tall back={false}>
+    <AuthScreen {...pages[page]} tall words={WORDS} back={false}>
       {last && (
         <Group>
           <Row first label="Remind me at">
