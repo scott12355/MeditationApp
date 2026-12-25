@@ -26,6 +26,6 @@ const swap = (file, from, to) => {
 writeFileSync('mobile/src/shiftDate.ts', `${shift}export {};\n`);
 writeFileSync('mobile/index.js', "require('./src/shiftDate');\nrequire('expo-router/entry');\n");
 swap('mobile/package.json', '"main": "expo-router/entry"', '"main": "index.js"');
-// The sun in a breathing session keeps time on another thread, which has its own Date.
-swap('mobile/src/app/breathing/[id].tsx', 'const now = Date.now();\n    const x', `const now = Date.now() - ${by};\n    const x`);
+// The sun in a breathing session keeps time on another thread, which has its own Date. In a browser it doesn't.
+swap('mobile/src/app/breathing/[id].tsx', 'const now = Date.now();\n    const x', `const real = Date.now();\n    const now = real - joined > ${by / 2} ? real - ${by} : real;\n    const x`);
 writeFileSync('mobile/e2e/shift.mjs', plain);
