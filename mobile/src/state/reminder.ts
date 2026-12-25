@@ -8,6 +8,6 @@ type Phone = { saved: Reminder | null; usedOldApp: boolean; pending: () => Promi
 
 /** The reminder as the phone has it. iOS can be slow to answer, so nothing on screen should wait for this. */
 export async function checkReminder({ saved, usedOldApp, pending, allowed }: Phone): Promise<Reminder> {
-  const r = saved ?? firstReminder({ usedOldApp, pending: await pending().catch(() => null) });
+  const r = saved ?? firstReminder({ usedOldApp, pending: usedOldApp ? await pending().catch(() => null) : null });
   return r.on && !(await allowed().catch(() => false)) ? { ...r, on: false } : r;
 }

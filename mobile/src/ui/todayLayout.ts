@@ -7,6 +7,8 @@ export const SUN = 172;
 
 /** Moods, note and button, with the space around them. */
 const CHECK_IN = 341;
+/** The tallest keyboard, on an iPad on its side or upright. */
+const KEYBOARD = 400;
 /** Sky under the clock for the date and title. */
 const TITLE = 76;
 /** How much of the figure shows above the horizon it sits on. */
@@ -20,10 +22,13 @@ type Screen = { height: number; top: number; bottom: number; typing: boolean; pl
  */
 export function todayScene({ height, top, bottom, typing, playing, wide, figure: big }: Screen) {
   const left = height - CHECK_IN - bottom - (playing ? MINI_PLAYER_SPACE : 0);
-  const scene = wide ? height : typing ? top + 104 : Math.max(top + 220, Math.min(big ? Math.round(height * 0.62) : 470, left));
-  const ground = scene - (wide ? Math.round(height * 0.24) : typing ? 24 : 58);
+  /** On a tall iPad there is room above the keyboard for more than a strip. */
+  const spare = height - KEYBOARD - CHECK_IN;
+  const bare = typing && !wide && spare < top + 220;
+  const scene = wide ? height : bare ? top + 104 : typing ? Math.min(spare, Math.round(height * 0.62)) : Math.max(top + 220, Math.min(big ? Math.round(height * 0.62) : 470, left));
+  const ground = scene - (wide ? Math.round(height * 0.24) : bare ? 24 : 58);
   const figure = Math.max(0, Math.min(big ?? FIGURE, Math.floor((ground - top - (wide ? 40 : TITLE)) / ABOVE_GROUND)));
-  return { height: scene, ground, figure };
+  return { height: scene, ground, figure, bare };
 }
 
 /** `above` is how far a mood lifts the sun over the horizon in a full-size scene. In a short one it stops under the title. */

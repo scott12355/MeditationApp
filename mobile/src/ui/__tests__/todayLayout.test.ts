@@ -33,11 +33,21 @@ test.each(screens)('the highest sun stays below the title on $name', ({ name: _,
 });
 
 test('an iPhone keeps the scene it had', () => {
-  expect(todayScene({ ...calm, height: 874, top: 62, bottom: 83 })).toEqual({ height: 450, ground: 392, figure: 168 });
+  expect(todayScene({ ...calm, height: 874, top: 62, bottom: 83 })).toEqual({ height: 450, ground: 392, figure: 168, bare: false });
 });
 
 test('side by side, the sky fills its half whether or not someone is typing', () => {
   const wide = { ...calm, wide: true, figure: 250, height: 669, top: 24, bottom: 24 };
   expect(todayScene(wide).height).toBe(669);
   expect(todayScene({ ...wide, typing: true, playing: true })).toEqual(todayScene(wide));
+});
+
+test('a tall iPad keeps the figure above the keyboard, and a phone only keeps a strip of sky', () => {
+  const typing = { ...calm, typing: true };
+  const ipad = todayScene({ ...typing, height: 1210, top: 96, bottom: 20, figure: 300 });
+  expect(ipad.bare).toBe(false);
+  // Moods, note and button still end above a 400 point keyboard.
+  expect(ipad.height + CHECK_IN).toBeLessThanOrEqual(1210 - 400 + 40);
+  expect(todayScene({ ...typing, height: 874, top: 62, bottom: 83 })).toMatchObject({ height: 166, bare: true });
+  expect(todayScene({ ...typing, height: 951, top: 62, bottom: 83, figure: 241 }).bare).toBe(true);
 });

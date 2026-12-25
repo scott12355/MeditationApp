@@ -22,3 +22,12 @@ test('a phone that cannot answer counts as no reminder', async () => {
   const fails = async () => { throw new Error('no answer'); };
   expect(await checkReminder({ ...phone, saved: null, pending: fails })).toEqual({ on: false, hour: 19, minute: 30 });
 });
+
+test('someone with no reminder never makes iOS look for one', async () => {
+  const pending = jest.fn(async () => null);
+  const allowed = jest.fn(async () => true);
+  await checkReminder({ saved: { on: false, hour: 8, minute: 0 }, usedOldApp: true, pending, allowed });
+  await checkReminder({ saved: null, usedOldApp: false, pending, allowed });
+  expect(pending).not.toHaveBeenCalled();
+  expect(allowed).not.toHaveBeenCalled();
+});

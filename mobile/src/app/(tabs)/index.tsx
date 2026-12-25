@@ -60,7 +60,7 @@ function Day() {
   );
   const above = (
     <View style={wide ? StyleSheet.absoluteFill : undefined}>
-      <Sky mood={mood} {...scene} top={insets.top} width={width} centre={sky.centre} bare={typing && !wide} />
+      <Sky mood={mood} {...scene} top={insets.top} width={width} centre={sky.centre} />
       {!wide && <View style={[styles.header, { top: insets.top + 6, width: sky.width }, sides(sky)]}>{heading}</View>}
     </View>
   );

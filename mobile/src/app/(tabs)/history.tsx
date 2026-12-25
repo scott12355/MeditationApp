@@ -82,7 +82,7 @@ function Calendar() {
               Play
             </T>
           </Pressable>
-        ) : day === today && !entry ? (
+        ) : day === today && !mood && !entry?.notes.trim() ? (
           <Pressable accessibilityRole="button" onPress={() => router.navigate('/')} style={({ pressed }) => [styles.play, pressed && { opacity: 0.8 }]}>
             <T as="small" bold tint={color.white} style={{ fontSize: 16 }}>
               Check in

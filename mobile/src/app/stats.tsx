@@ -52,7 +52,7 @@ export default function Stats() {
     <View style={wide ? { width: sky.width, height: room } : { backgroundColor: color.nightHill }}>
       <View style={[{ paddingTop: 8, gap: 4 }, sides(sky), !wide && { backgroundColor: color.night }]}>
         <T as="title" tint={color.white}>
-          {s.currentStreak ? `${s.currentStreak === 1 ? '1 day' : `${s.currentStreak} days`} in a row` : 'No streak yet'}
+          {s.currentStreak ? `${s.currentStreak === 1 ? '1 day' : `${s.currentStreak} days`} in a row` : s.sessions ? 'No streak right now' : 'No streak yet'}
         </T>
         <T as="small" tint="#D5E0E8">
           {line}
@@ -105,41 +105,41 @@ export default function Stats() {
 
   const rest = (
     <View style={{ ...sides(page), gap: 20, paddingTop: wide ? 8 : 20, paddingBottom: insets.bottom + 24, ...(!wide && { flexGrow: 1, backgroundColor: color.cream }) }}>
-      <View style={{ gap: 10 }}>
-        <T as="heading" tint={wide ? color.white : color.ink}>Milestones</T>
+      <Group>
+        <T as="heading" style={styles.heading}>
+          Milestones
+        </T>
+        {s.achievements.map((a, i) => (
+          <View key={a.title} accessible accessibilityLabel={`${a.title}. ${a.detail}. ${a.earned ? 'Reached' : 'Not reached yet'}`} style={[styles.milestone, i > 0 && styles.rule]}>
+            <Svg width={38} height={26}>
+              <Circle cx={19} cy={a.earned ? 12 : 27} r={9} fill={a.earned ? color.sun : '#CFCAB0'} />
+              <Path d="M0 22Q19 15 38 22V26H0Z" fill={a.earned ? color.hill : '#C2BD9F'} />
+            </Svg>
+            <View style={{ flex: 1 }}>
+              <T bold>{a.title}</T>
+              <T as="small" tint={color.mute}>
+                {a.detail}
+              </T>
+            </View>
+            {a.earned && <Icon name="check" size={20} tint={color.green} />}
+          </View>
+        ))}
+      </Group>
+
+      {done.length > 0 && (
         <Group>
-          {s.achievements.map((a, i) => (
-            <View key={a.title} accessible accessibilityLabel={`${a.title}. ${a.detail}. ${a.earned ? 'Reached' : 'Not reached yet'}`} style={[styles.milestone, i > 0 && styles.rule]}>
-              <Svg width={38} height={26}>
-                <Circle cx={19} cy={a.earned ? 12 : 27} r={9} fill={a.earned ? color.sun : '#CFCAB0'} />
-                <Path d="M0 22Q19 15 38 22V26H0Z" fill={a.earned ? color.hill : '#C2BD9F'} />
-              </Svg>
-              <View style={{ flex: 1 }}>
-                <T bold>{a.title}</T>
-                <T as="small" tint={color.mute}>
-                  {a.detail}
-                </T>
-              </View>
-              {a.earned && <Icon name="check" size={20} tint={color.green} />}
+          <T as="heading" style={styles.heading}>
+            Recent sessions
+          </T>
+          {done.slice(0, 10).map((b, i) => (
+            <View key={b.id} style={[styles.recent, i > 0 && styles.rule]}>
+              <T>{b.techniqueName}</T>
+              <T as="small" tint={color.mute}>
+                {dayKey(new Date(b.startedAt)) === today ? 'Today' : longDay(dayKey(new Date(b.startedAt)))}, {minutesLabel(b.seconds)}
+              </T>
             </View>
           ))}
         </Group>
-      </View>
-
-      {done.length > 0 && (
-        <View style={{ gap: 10 }}>
-          <T as="heading" tint={wide ? color.white : color.ink}>Recent sessions</T>
-          <Group>
-            {done.slice(0, 10).map((b, i) => (
-              <View key={b.id} style={[styles.recent, i > 0 && styles.rule]}>
-                <T>{b.techniqueName}</T>
-                <T as="small" tint={color.mute}>
-                  {dayKey(new Date(b.startedAt)) === today ? 'Today' : longDay(dayKey(new Date(b.startedAt)))}, {minutesLabel(b.seconds)}
-                </T>
-              </View>
-            ))}
-          </Group>
-        </View>
       )}
     </View>
   );
@@ -160,6 +160,7 @@ export default function Stats() {
 const styles = StyleSheet.create({
   numbers: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
   number: { width: '33.33%', paddingRight: 8 },
+  heading: { paddingTop: 16, paddingBottom: 6 },
   milestone: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 },
   recent: { paddingVertical: 10 },
   rule: { borderTopWidth: 1, borderTopColor: '#E4DFC4' },
