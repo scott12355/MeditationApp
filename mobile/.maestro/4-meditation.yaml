@@ -14,6 +14,10 @@ appId: com.lucen.ios
 - inputText: 'A walk at lunch helped.'
 - takeScreenshot: shots/11-typing
 - tapOn: 'Create my meditation'
+- extendedWaitUntil: { visible: 'Agree and continue', timeout: 10000 }
+- waitForAnimationToEnd
+- takeScreenshot: shots/11b-permission
+- tapOn: 'Agree and continue'
 - extendedWaitUntil: { visible: 'Making your meditation', timeout: 10000 }
 - takeScreenshot: shots/12-making
 - tapOn: { text: "Allow|Don.t Allow", optional: true }

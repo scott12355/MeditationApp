@@ -26,6 +26,11 @@ export const config = {
   mockUrl,
   cognitoUrl: mockUrl ? `${mockUrl}/cognito` : undefined,
   revenueCatKey: 'appl_jOuHsNSjVHqUMcFuDJjBIqrePRv',
+  /**
+   * The AI that is sent people's moods and notes to write their meditations. The backend decides which one it is, so change
+   * both together. Everyone is asked again when `id` changes, because they only agreed to the one before.
+   */
+  writer: { id: 'deepseek', name: 'DeepSeek', about: 'an AI company in China' },
   privacyUrl: 'https://lucen.uk/privacy-policy',
   termsUrl: 'https://lucen.uk/terms-and-conditions',
 };

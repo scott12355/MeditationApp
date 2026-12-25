@@ -30,5 +30,6 @@ Apple asks about each data type once. Product Interaction is in the table twice 
 
 - [ ] `Events` in `mobile/src/api/umami.ts` still matches [Analytics](analytics.md)
 - [ ] The privacy policy says the same as this table
+- [ ] The AI company here is the one in `writer` in `mobile/src/config.ts`, and the one the backend uses
 - [ ] No new package in the app collects data
 - [ ] `mobile/ios/Lucen/PrivacyInfo.xcprivacy` lists no collected data at the moment. Bring it into line through `app.json`, because that folder is generated

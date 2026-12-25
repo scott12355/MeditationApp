@@ -217,7 +217,7 @@ function Mote({ order, seconds, lights, taken, sunY, centre, ground, scale }: { 
 
 function CheckInForm({ saved, onDone }: { saved?: CheckIn; onDone?: () => void }) {
   const { today, online, current, trouble, saveCheckIn, create } = useData();
-  const { premium } = useApp();
+  const { premium, aiAllowed } = useApp();
   const { wide } = useLayout();
   const [notes, setNotes] = useState(saved?.notes ?? '');
   const [busy, setBusy] = useState(false);
@@ -263,15 +263,30 @@ function CheckInForm({ saved, onDone }: { saved?: CheckIn; onDone?: () => void }
     saveCheckIn({ day: today, notes, mood: value });
   };
 
+  // Back from the permission screen with a yes, carry on with what was pressed. A no leaves the check-in as it was.
+  const focused = useIsFocused();
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!focused || !asked.current) return;
+    asked.current = false;
+    if (aiAllowed) make();
+    // Only on coming back. Saying yes in Settings must not make one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focused]);
+
   const make = async () => {
     flush.current();
-    const block = creationBlock({ online, premium, notes, session: current });
+    const block = creationBlock({ online, premium, notes, aiAllowed, session: current });
     if (block === 'notes') {
       setProblem('Write a line or two about your day first. Your meditation is made from it.');
       return input.current?.focus();
     }
     if (block === 'premium') return router.push('/plans');
     if (block === 'offline') return setProblem('Connect to the internet to make your meditation. Your check-in is saved.');
+    if (block === 'permission') {
+      asked.current = true;
+      return router.push('/permission');
+    }
     if (block) return;
     Keyboard.dismiss();
     setBusy(true);

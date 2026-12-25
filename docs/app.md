@@ -11,6 +11,7 @@ This page covers what the app does and the everyday jobs. [mobile/README.md](../
 | Welcome | Three pages for someone new, ending with the daily reminder |
 | Sign in, sign up, verify, reset | Accounts with an email address and password. Signing up sends a code by email |
 | Today | The check-in: a mood from 1 (Very low) to 5 (Great) and a note. Then the day's meditation is made and played |
+| Permission | Asks before moods and notes go to the AI that writes meditations. See [Permission for AI](#permission-for-ai) |
 | Player | Plays a meditation, also from the lock screen, with 15-second skips |
 | Breathe | Five breathing exercises, with background sounds |
 | Your practice | A night sky with a sun for each day practised, then streaks, totals and milestones for breathing |
@@ -53,6 +54,14 @@ The sun breathes. That is the one idea behind the app's animation, so new moveme
 The rules are in `src/lib/today.ts`, `src/lib/breathing.ts` and `src/lib/sounds.ts`.
 
 RevenueCat holds the plans and says who has Lucen+. The app shows whatever RevenueCat's current offering holds, with prices and trials from the App Store, so changing a plan or price needs no new version. Any active entitlement counts as Lucen+.
+
+## Permission for AI
+
+Apple's [guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/) wants a clear yes before personal data goes to another company's AI. So the first "Create my meditation" opens a screen that says what is sent and to whom. Agreeing carries on and makes the meditation. "Not now", or closing the screen, sends nothing, and the check-in, diary and breathing exercises still work.
+
+- The answer is kept on the phone for each person, so a new phone asks again. "Meditations written by AI" in Settings changes it.
+- The name on the screen is `writer` in `mobile/src/config.ts`. It is fixed inside each release, while the backend decides who really writes. **If the backend changes writer, release an app that names the new one first or together.** Changing its `id` makes the app ask everyone again.
+- The app asks, but the backend doesn't check the answer. Version 2 never asks.
 
 ## Run it
 
@@ -103,6 +112,7 @@ At the first sign-in, `src/db/legacy.ts` copies over what the old app hadn't upl
 | Colours or moods | `src/ui/theme.ts` | The backend only accepts moods 1 to 5 |
 | A breathing exercise | `src/lib/breathing.ts` | Keep the ID and name of an existing one. Saved sessions use both |
 | Background sounds | `src/lib/sounds.ts` and `assets/audio/` | |
+| The AI named on the permission screen | `writer` in `src/config.ts` | See [Permission for AI](#permission-for-ai) |
 | Reminder wording | `src/platform/notifications.ts` | Keep the two identifiers, so a new reminder replaces the old app's |
 | The backend's address | `src/config.ts` | It is fixed inside each release, so the old address must keep working |
 | Name, icon, splash screen, plugins or a native package | `app.json`, `assets/`, `plugins/` | On a Mac, run `npm run prebuild:ios` and commit `mobile/ios` in the same pull request. GitHub's check fails otherwise |

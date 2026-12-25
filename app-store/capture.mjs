@@ -125,6 +125,7 @@ async function walk(name, { width, height, scale, insets }) {
     await page.getByRole('radio', { name: 'Good' }).click();
     await page.getByLabel('What’s been happening?').last().fill('A walk at lunch helped.');
     await press('Create my meditation');
+    await press('Agree and continue');
     await page.getByText('Your meditation is ready').waitFor();
     await press('Play');
     await page.getByRole('button', { name: 'Pause' }).last().waitFor();
