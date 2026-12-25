@@ -16,7 +16,7 @@ appId: com.lucen.ios
 - tapOn: 'Create my meditation'
 - extendedWaitUntil: { visible: 'Making your meditation', timeout: 10000 }
 - takeScreenshot: shots/12-making
-- tapOn: { text: "Allow|Don.t Allow", optional: true }
+# Maestro answers the notifications question itself. Tapping it here as well can land on Play once it has gone.
 - extendedWaitUntil: { visible: 'Your meditation is ready', timeout: 40000 }
 - tapOn: 'Play'
 - extendedWaitUntil: { visible: 'Pause', timeout: 10000 }
