@@ -31,14 +31,14 @@ function Exercises() {
   const { breathing } = useData();
   const { track } = useAudio();
   const [chosen, setChosen] = useState(techniques[0]);
-  const { width, height, insets, wide, sky, page } = useLayout();
+  const { width, height, insets, wide, roomy, sky, page } = useLayout();
   const { currentStreak } = useMemo(() => breathingStats(breathing), [breathing]);
 
   const locked = chosen.premium && !premium;
-  // Beside the list there is a whole half to fill, so the hill gets taller.
-  const box = wide ? height - insets.top - 50 - 72 - Math.max(insets.bottom, 24) : 218;
-  const rise = wide ? Math.min(240, Math.round(box * 0.42)) : 66;
-  const base = box - (wide ? 110 : 90);
+  // The hill gets taller with a whole half to fill, or a big screen above the list.
+  const box = wide ? height - insets.top - 50 - 72 - Math.max(insets.bottom, 24) : roomy ? Math.round(height * 0.35) : 218;
+  const rise = roomy ? Math.min(240, Math.round(box * 0.42)) : 66;
+  const base = box - (roomy ? 110 : 90);
   const inset = Math.max(30, sky.paddingLeft, sky.paddingRight);
   const { path, peak } = breathHill(chosen, { width: sky.width, inset, top: base - rise, base, floor: box + 72 });
   const horizon = insets.top + 50 + base;
@@ -60,7 +60,7 @@ function Exercises() {
         </View>
         <View accessible accessibilityLabel={`${chosen.name}. ${STEPS.filter(([k]) => chosen[k]).map(([k, w]) => `${w} for ${chosen[k]}`).join(', ')}. ${chosen.cycles} breaths.`} style={{ height: box }}>
           <Svg width={sky.width} height={box + 72} style={{ position: 'absolute' }}>
-            <Circle cx={peak} cy={base - rise - 4} r={wide ? 44 : 30} fill={color.sun} />
+            <Circle cx={peak} cy={base - rise - 4} r={roomy ? 44 : 30} fill={color.sun} />
             <Path d={path} fill={color.nightHill} />
           </Svg>
           <View style={[styles.counts, { left: inset, right: inset, top: base + 6 }]}>

@@ -28,9 +28,10 @@ export default function History() {
 function Calendar() {
   const { today, checkIns, meditations, refresh } = useData();
   const { track, play, problem } = useAudio();
-  const { height, insets, wide, sky, page } = useLayout();
+  const { height, insets, wide, roomy, sky, page } = useLayout();
   const [day, setDay] = useState(today);
   const [month, setMonth] = useState(today.slice(0, 7));
+  const [panel, setPanel] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
   const [year, monthNumber] = month.split('-').map(Number);
@@ -50,16 +51,17 @@ function Calendar() {
   const cellHeight = big ? 72 : 59;
 
   // The day someone taps, full size: the same sky, sun and hill as its stamp.
-  const ground = height * 0.74;
-  const scene = (
+  const ground = wide ? height * 0.74 : panel - insets.bottom - 110;
+  const scene = !wide && !(roomy && panel > 400) ? null : (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {mood && <View style={[styles.sun, { left: page.paddingLeft + page.content / 2 - SUN / 2, top: ground - (29 - mood.stampY) * 9 - SUN / 2 }]} />}
-      <Hill top={ground} width={page.width} height={height - ground} fill={mood ? color.hill : '#CBC6A6'} />
+      <Hill top={ground} width={page.width} height={(wide ? height : panel) - ground} fill={mood ? color.hill : '#CBC6A6'} />
     </View>
   );
 
   const below = (
-    <View style={[styles.panel, sides(page), wide && { paddingTop: insets.top + 6 }, { backgroundColor: wide ? 'transparent' : (mood?.sky ?? '#E3DEC2'), paddingBottom: insets.bottom + 20 + (track ? MINI_PLAYER_SPACE : 0) }]}>
+    <View onLayout={(e) => setPanel(e.nativeEvent.layout.height)} style={[styles.panel, sides(page), wide && { paddingTop: insets.top + 6 }, { backgroundColor: wide ? 'transparent' : (mood?.sky ?? '#E3DEC2'), paddingBottom: insets.bottom + 20 + (track ? MINI_PLAYER_SPACE : 0) }]}>
+      {wide ? null : scene}
       <View style={styles.head}>
         <View style={{ flex: 1 }}>
           <T as="heading">{day === today ? 'Today' : longDay(day)}</T>
@@ -80,9 +82,15 @@ function Calendar() {
               Play
             </T>
           </Pressable>
+        ) : day === today && !entry ? (
+          <Pressable accessibilityRole="button" onPress={() => router.navigate('/')} style={({ pressed }) => [styles.play, pressed && { opacity: 0.8 }]}>
+            <T as="small" bold tint={color.white} style={{ fontSize: 16 }}>
+              Check in
+            </T>
+          </Pressable>
         ) : null}
       </View>
-      <T selectable>{entry?.notes.trim() || (day === today ? 'Nothing written yet. Check in on the Today tab.' : 'No diary note for this day.')}</T>
+      <T selectable>{entry?.notes.trim() || (day === today ? 'Nothing written yet.' : 'No diary note for this day.')}</T>
       <Problem>{track ? null : problem}</Problem>
     </View>
   );

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useRef, type ComponentRef, type PropsWithChildren } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { sceneHeight } from './authLayout';
+import { GROUND, sceneFigure, sceneHeight } from './authLayout';
 import { Icon } from './icons';
 import { onCream, onSky, RoundButton, T, Tints } from './kit';
 import { Figure, Hill } from './scene';
@@ -10,15 +10,15 @@ import { color, moods, type Mood } from './theme';
 import { sides, useLayout } from './useLayout';
 import { useTyping } from './useTyping';
 
-/** The same horizon as Today, a little shorter to leave room for a form. */
-export function AuthScreen({ title, message, mood = 4, tall, back = true, children }: PropsWithChildren<{ title: string; message?: string; mood?: Mood; tall?: boolean; back?: boolean }>) {
+/** The same horizon as Today, a little shorter to leave room for a form. `words` lets it fill what they leave instead. */
+export function AuthScreen({ title, message, mood = 4, tall, words, back = true, children }: PropsWithChildren<{ title: string; message?: string; mood?: Mood; tall?: boolean; words?: number; back?: boolean }>) {
   const { width, height, insets, wide, figure: big, sky, page } = useLayout();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const typing = useTyping(tall ? scroll : undefined);
   const small = typing && !wide;
-  const scene = wide ? height : sceneHeight({ height, top: insets.top, tall: !!tall, typing });
-  const figure = big && (wide || (tall && !small)) ? (wide ? big : Math.min(big, Math.floor((scene - insets.top) * 0.8))) : small ? 62 : tall ? 190 : 124;
-  const ground = wide ? Math.round(height * 0.72) : scene - (small ? 26 : 58);
+  const scene = wide ? height : sceneHeight({ height, top: insets.top, tall: !!tall, typing, words: words && words + insets.bottom });
+  const figure = wide ? big! : small ? 62 : tall ? sceneFigure({ scene, top: insets.top, most: big ?? (words ? 250 : 190) }) : 124;
+  const ground = wide ? Math.round(height * 0.72) : scene - (small ? 26 : GROUND);
 
   const above = (
     <View style={{ position: wide ? 'absolute' : 'relative', width, height: scene, overflow: 'hidden', backgroundColor: moods[mood - 1].sky }}>

@@ -23,6 +23,8 @@ import { SoundPicker } from '@/ui/SoundPicker';
 import { color } from '@/ui/theme';
 import { useLayout } from '@/ui/useLayout';
 
+/** The sun is drawn for a figure this wide, and grows with it. */
+const FIGURE = 208;
 const SUN = 230;
 
 /** The sun rises with the in breath, waits, and sets with the out breath. */
@@ -43,7 +45,7 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
   const { sound } = useApp();
   const { addBreathing, breathing } = useData();
   const meditation = useAudio();
-  const { width, height, insets, wide, roomy, sky: space, page } = useLayout();
+  const { width, height, insets, wide, roomy, figure: big, sky: space, page } = useLayout();
   const still = useReducedMotion();
   useKeepAwake();
 
@@ -113,9 +115,11 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
 
   // Leaves room below the horizon for the instructions and buttons, unless they sit beside it.
   const ground = wide ? height * 0.74 : roomy ? height / 2 : Math.min(height * 0.664, height - insets.bottom - 310);
-  const low = ground + SUN / 2 - 34;
-  const high = Math.max(insets.top + 60 + SUN / 2, height * 0.3);
-  const sun = useAnimatedStyle(() => ({ transform: [{ translateY: low + (high - low) * level.value - SUN / 2 }] }));
+  const figure = big ?? FIGURE;
+  const scale = figure / FIGURE;
+  const low = ground + (SUN / 2 - 34) * scale;
+  const high = Math.max(insets.top + 60 + (SUN / 2) * scale, height * 0.3);
+  const sun = useAnimatedStyle(() => ({ transform: [{ translateY: low + (high - low) * level.value - SUN / 2 }, { scale }] }));
   const sky = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(level.value, [0, 1], ['#24435D', '#3F6C8F']) }));
   useEffect(() => {
     if (stage === 'done') level.value = withTiming(0.8, { duration: 1200 });
@@ -129,7 +133,7 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
     <Animated.View style={[{ flex: 1 }, sky]}>
       <Animated.View style={[styles.sun, { left: space.centre - SUN / 2 }, sun]} />
       <Hill top={ground} width={width} height={height - ground} fill={color.nightGround} />
-      <Figure width={208} style={{ position: 'absolute', left: space.centre - 104, top: ground - 184 }} />
+      <Figure width={figure} style={{ position: 'absolute', left: space.centre - figure / 2, top: ground - figure * 0.885 }} />
 
       <View style={[styles.top, { left: insets.left + 20, right: insets.right + 20, top: insets.top + 6 }]}>
         <RoundButton label="End session" onPress={() => router.back()} style={styles.pill}>
