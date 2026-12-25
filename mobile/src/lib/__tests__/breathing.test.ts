@@ -1,4 +1,4 @@
-import { breathAt, cyclesDone, phasesOf, techniques, totalSeconds } from '../breathing';
+import { breathAt, cyclesDone, lungsAt, phasesOf, techniques, totalSeconds } from '../breathing';
 
 const byId = (id: number) => techniques.find((t) => t.id === id)!;
 
@@ -20,11 +20,18 @@ test('counts seconds down within a phase', () => {
 
 test('lungs fill on the in breath, stay full on the hold and empty on the out breath', () => {
   const t = byId(2);
-  expect(breathAt(t, 0).level).toBeCloseTo(0);
-  expect(breathAt(t, 2).level).toBeGreaterThan(0.3);
-  expect(breathAt(t, 5).level).toBe(1);
-  expect(breathAt(t, 10).level).toBeLessThan(0.7);
-  expect(breathAt(t, 14).level).toBe(0);
+  expect(lungsAt(t, 0)).toBeCloseTo(0);
+  expect(lungsAt(t, 2)).toBeGreaterThan(0.3);
+  expect(lungsAt(t, 5)).toBe(1);
+  expect(lungsAt(t, 10)).toBeLessThan(0.7);
+  expect(lungsAt(t, 14)).toBe(0);
+  expect(lungsAt(t, 16 + 5)).toBe(1);
+});
+
+test('the sun never jumps, whatever the exercise', () => {
+  for (const t of techniques) {
+    for (let s = 0; s < totalSeconds(t); s += 0.05) expect(Math.abs(lungsAt(t, s + 0.05) - lungsAt(t, s))).toBeLessThan(0.03);
+  }
 });
 
 test('is done once every cycle has finished', () => {

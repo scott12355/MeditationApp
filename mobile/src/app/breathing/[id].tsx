@@ -5,10 +5,10 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, interpolateColor, useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { breathAt, phaseLabel, techniques, totalSeconds } from '@/lib/breathing';
+import { breathAt, lungsAt, phaseLabel, techniques, totalSeconds } from '@/lib/breathing';
 import { minutesLabel } from '@/lib/format';
 import { sounds } from '@/lib/sounds';
 import { breathingStats } from '@/lib/stats';
@@ -18,7 +18,8 @@ import { useAudio } from '@/state/audio';
 import { useData } from '@/state/data';
 import { Icon, NoteIcon } from '@/ui/icons';
 import { Button, RoundButton, T } from '@/ui/kit';
-import { Figure, Hill } from '@/ui/scene';
+import { follow } from '@/ui/motion';
+import { Figure, Glow, Hill, Stars } from '@/ui/scene';
 import { SoundPicker } from '@/ui/SoundPicker';
 import { color } from '@/ui/theme';
 import { useLayout } from '@/ui/useLayout';
@@ -27,7 +28,12 @@ import { useLayout } from '@/ui/useLayout';
 const FIGURE = 208;
 const SUN = 230;
 
-/** The sun rises with the in breath, waits, and sets with the out breath. */
+/** Pale, because the sun's own colour turns brown on a night sky. */
+const LIGHT = '#FFE2B0';
+/** How long the sun takes to join the exercise from wherever it was, in seconds. */
+const JOIN = 1.4;
+
+/** The sun rises with the in breath, waits, and sets with the out breath. Stars come out while it is down. */
 export default function BreathingSession() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { premium } = useApp();
@@ -53,6 +59,18 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
   const [picking, setPicking] = useState(false);
   const [breath, setBreath] = useState(() => breathAt(technique, 0));
   const level = useSharedValue(0.35);
+  const glow = useSharedValue(0.35);
+  /** When the exercise would have begun with no pauses, when it was last started, and where the sun was then. No `base` means it isn't running. */
+  const clock = useSharedValue({ base: 0, joined: 0, from: 0.35 });
+  const sunrise = useFrameCallback(({ timeSincePreviousFrame }) => {
+    const { base, joined, from } = clock.value;
+    if (!base) return;
+    const now = Date.now();
+    const x = Math.min(1, (now - joined) / 1000 / JOIN);
+    level.value = from + (lungsAt(technique, (now - base) / 1000) - from) * x * x * (3 - 2 * x);
+    // The light keeps moving a little through the holds, so a long one doesn't look stuck.
+    glow.value = follow(glow.value, level.value * (1 + 0.07 * Math.sin((now - base) / 520)), (timeSincePreviousFrame ?? 16) / 1000);
+  }, false);
   const elapsed = useRef(0);
   const startedAt = useRef(0);
 
@@ -69,6 +87,10 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
     const base = Date.now() - elapsed.current * 1000;
     let frame = 0;
     let shown = '';
+    if (!still) {
+      clock.value = { base, joined: Date.now(), from: level.value };
+      sunrise.setActive(true);
+    }
     const tick = () => {
       elapsed.current = (Date.now() - base) / 1000;
       const now = breathAt(technique, elapsed.current);
@@ -83,7 +105,6 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
         });
         return;
       }
-      if (!still) level.value = now.level;
       const key = `${now.cycle}${now.kind}`;
       if (key !== shown) {
         Haptics.impactAsync(now.kind === 'in' ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -93,7 +114,12 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
       frame = requestAnimationFrame(tick);
     };
     tick();
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      sunrise.setActive(false);
+      // A frame already on its way must not undo what comes next.
+      clock.value = { base: 0, joined: 0, from: 0 };
+    };
     // addBreathing changes identity as data loads, and must not restart the clock.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, technique, still]);
@@ -108,7 +134,6 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
       startedAt.current = Date.now();
       analytics.track('breathing_started', { technique: technique.name });
       if (meditation.track) meditation.close();
-      level.value = 0;
     }
     setStage('running');
   };
@@ -120,10 +145,15 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
   const low = ground + (SUN / 2 - 34) * scale;
   const high = Math.max(insets.top + 60 + (SUN / 2) * scale, height * 0.3);
   const sun = useAnimatedStyle(() => ({ transform: [{ translateY: low + (high - low) * level.value - SUN / 2 }, { scale }] }));
-  const sky = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(level.value, [0, 1], ['#24435D', '#3F6C8F']) }));
+  const sky = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(level.value, [0, 0.5, 1], ['#1D3850', '#335D7E', '#4A7795']) }));
+  const light = useAnimatedStyle(() => ({ opacity: level.value }));
   useEffect(() => {
-    if (stage === 'done') level.value = withTiming(0.8, { duration: 1200 });
-  }, [stage, level]);
+    if (stage !== 'done') return;
+    // One last sunrise, with the light spreading past where it has been and settling.
+    const rise = { duration: 2200, easing: Easing.inOut(Easing.cubic) };
+    level.value = withTiming(0.8, rise);
+    glow.value = withSequence(withTiming(1.7, rise), withTiming(1, { duration: 1600, easing: Easing.inOut(Easing.quad) }));
+  }, [stage, level, glow]);
 
   const streak = useMemo(() => breathingStats(breathing).currentStreak, [breathing]);
 
@@ -131,8 +161,16 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
 
   return (
     <Animated.View style={[{ flex: 1 }, sky]}>
-      <Animated.View style={[styles.sun, { left: space.centre - SUN / 2 }, sun]} />
+      <Stars level={level} width={space.width} height={ground - insets.top - 60} style={{ left: space.centre - space.width / 2, top: insets.top + 60 }} />
+      <Animated.View style={[styles.sunPlace, { left: space.centre - SUN / 2 }, sun]}>
+        <Glow size={SUN} level={glow} tint={LIGHT} />
+        <View style={styles.sun} />
+      </Animated.View>
       <Hill top={ground} width={width} height={height - ground} fill={color.nightGround} />
+      {/* The land catches the light. */}
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, light]}>
+        <Hill top={ground} width={width} height={height - ground} fill="#214562" />
+      </Animated.View>
       <Figure width={figure} breath={level} style={{ position: 'absolute', left: space.centre - figure / 2, top: ground - figure * 0.885 }} />
 
       <View style={[styles.top, { left: insets.left + 20, right: insets.right + 20, top: insets.top + 6 }]}>
@@ -178,9 +216,11 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
           </View>
         ) : (
           <View accessible accessibilityLiveRegion="polite" accessibilityLabel={stage === 'paused' ? 'Paused' : phaseLabel[breath.kind]}>
-            <T as="title" tint={color.white} center maxFontSizeMultiplier={1.1} style={{ fontSize: 40, lineHeight: 46 }}>
-              {stage === 'paused' ? 'Paused' : phaseLabel[breath.kind]}
-            </T>
+            <Animated.View key={stage === 'paused' ? 'paused' : breath.kind} entering={FadeIn.duration(350)}>
+              <T as="title" tint={color.white} center maxFontSizeMultiplier={1.1} style={{ fontSize: 40, lineHeight: 46 }}>
+                {stage === 'paused' ? 'Paused' : phaseLabel[breath.kind]}
+              </T>
+            </Animated.View>
             <T as="title" tint={color.white} center maxFontSizeMultiplier={1.1} style={{ fontVariant: ['tabular-nums'] }}>
               {breath.count}
             </T>
@@ -217,7 +257,8 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
 }
 
 const styles = StyleSheet.create({
-  sun: { position: 'absolute', top: 0, width: SUN, height: SUN, borderRadius: SUN / 2, backgroundColor: color.sun },
+  sunPlace: { position: 'absolute', top: 0, width: SUN, height: SUN },
+  sun: { width: SUN, height: SUN, borderRadius: SUN / 2, backgroundColor: color.sun },
   top: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between' },
   pill: { backgroundColor: 'rgba(255,255,255,0.16)' },
   music: { height: 44, borderRadius: 22, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },

@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
 import { minutesLabel } from '../lib/format';
 import { useAudio, usePlayback } from '../state/audio';
@@ -18,7 +19,7 @@ export function MiniPlayer({ over }: { over: 'page' | 'column' }) {
   const { insets, page, column } = useLayout();
   if (!track) return null;
   return (
-    <View style={[styles.bar, { bottom: insets.bottom + 10, left: over === 'page' ? page.left + page.paddingLeft : column.paddingLeft, width: over === 'page' ? page.content : column.content }]}>
+    <Animated.View entering={FadeInDown.duration(350)} exiting={FadeOutDown.duration(220)} style={[styles.bar, { bottom: insets.bottom + 10, left: over === 'page' ? page.left + page.paddingLeft : column.paddingLeft, width: over === 'page' ? page.content : column.content }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${track.title}. Open player`} onPress={() => router.push('/player')} style={styles.open}>
         <Stamp mood={checkIns.get(track.day)?.mood ?? 4} size={44} />
         <View style={{ flex: 1 }}>
@@ -33,7 +34,7 @@ export function MiniPlayer({ over }: { over: 'page' | 'column' }) {
       <RoundButton label={playing ? 'Pause' : 'Play'} onPress={toggle}>
         <Icon name={playing ? 'pause' : 'play'} size={24} />
       </RoundButton>
-    </View>
+    </Animated.View>
   );
 }
 

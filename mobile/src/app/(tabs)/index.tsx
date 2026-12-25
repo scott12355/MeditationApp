@@ -1,8 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import { router, useIsFocused } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type PropsWithChildren } from 'react';
 import { AppState, Keyboard, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, interpolateColor, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, interpolateColor, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { CheckIn } from '@/api/lucen';
@@ -14,7 +14,7 @@ import { useData } from '@/state/data';
 import { Icon } from '@/ui/icons';
 import { MOTES, moteAt } from '@/ui/motion';
 import { Button, noOutline, onCream, onSky, Problem, T, TextButton, Tints } from '@/ui/kit';
-import { Figure, Hill, Stamp } from '@/ui/scene';
+import { Figure, Glow, Hill, Stamp } from '@/ui/scene';
 import { TabScreen } from '@/ui/TabScreen';
 import { color, moods } from '@/ui/theme';
 import { FIGURE, MINI_PLAYER_SPACE, SUN, sunCentre, todayScene } from '@/ui/todayLayout';
@@ -116,7 +116,8 @@ type SkyProps = {
 
 /**
  * The day's mood as a sky. While a meditation is made the sun breathes, with small lights gathering in it, and the
- * figure breathes along. When the recording arrives, the sun gives that light back in one ring and goes to its place.
+ * figure breathes along. When the recording arrives, the last lights rush in, the sun gives that light back in two
+ * rings and goes to its place.
  */
 function Sky({ mood, making, gathering, arrivals, top, width, centre, height, ground, figure, bare }: SkyProps) {
   const scale = figure / FIGURE;
@@ -124,23 +125,34 @@ function Sky({ mood, making, gathering, arrivals, top, width, centre, height, gr
   const focused = useIsFocused();
   const at = useSharedValue(mood);
   useEffect(() => {
-    at.value = still ? mood : withTiming(mood, { duration: 700 });
+    // Heavy enough to swing a little past its place before it settles.
+    at.value = still ? mood : withSpring(mood, { mass: 1, stiffness: 70, damping: 11 });
   }, [at, mood, still]);
 
-  const { seconds, amount, level } = useBreath(making);
+  const { seconds, amount, level, glow } = useBreath(making);
+  /** How strongly the lights show, and how far the last of them have been taken in. */
+  const lights = useSharedValue(0);
+  const taken = useSharedValue(0);
+  const arriving = !making && arrivals > 0;
+  useEffect(() => {
+    if (gathering) taken.value = 0;
+    if (!arriving) lights.value = withTiming(gathering ? 1 : 0, { duration: gathering ? 1200 : 500 });
+  }, [arriving, gathering, lights, taken]);
+
   const ring = useSharedValue(1);
   useEffect(() => {
     if (!arrivals || !focused) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     if (still) return;
+    taken.value = withTiming(1, { duration: GATHER, easing: Easing.in(Easing.cubic) });
     ring.value = 0;
-    ring.value = withTiming(1, { duration: 2200, easing: Easing.out(Easing.cubic) });
+    ring.value = withDelay(GATHER - 100, withTiming(1, { duration: 2600, easing: Easing.out(Easing.quad) }));
     // Once for each arrival, and only for someone looking at it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arrivals]);
 
   const sunY = useDerivedValue(() => {
-    const i = Math.min(3, Math.floor(at.value - 1));
+    const i = Math.max(0, Math.min(3, Math.floor(at.value - 1)));
     const above = SUN_ABOVE[i] + (SUN_ABOVE[i + 1] - SUN_ABOVE[i]) * (at.value - 1 - i);
     const place = sunCentre(above, { ground, figure, top });
     const low = sunCentre(BREATH_ABOVE[0], { ground, figure, top });
@@ -148,22 +160,25 @@ function Sky({ mood, making, gathering, arrivals, top, width, centre, height, gr
     return place * (1 - amount.value) + low * amount.value + (high - low) * level.value;
   });
   const sky = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(Math.min(5, at.value + level.value * 0.6), [1, 2, 3, 4, 5], moods.map((m) => m.sky)) }));
-  const sun = useAnimatedStyle(() => ({ transform: [{ translateY: sunY.value - SUN / 2 }, { scale: scale * (1 + 0.1 * Math.sin(Math.PI * ring.value)) }] }));
-  const light = useAnimatedStyle(() => ({ opacity: 0.55 * (1 - ring.value), transform: [{ translateY: sunY.value - SUN / 2 }, { scale: scale * (1 + 1.5 * ring.value) }] }));
+  const sun = useAnimatedStyle(() => ({ transform: [{ translateY: sunY.value - SUN / 2 }, { scale: scale * (1 + 0.12 * Math.sin(Math.PI * Math.min(1, ring.value * 2))) }] }));
 
   return (
     <Animated.View style={[{ height, overflow: 'hidden' }, sky]}>
       {!bare && (
         <>
-          {gathering && !still && (
-            <Animated.View pointerEvents="none" entering={FadeIn.duration(1200)} exiting={FadeOut.duration(500)} style={StyleSheet.absoluteFill}>
+          <Ring ring={ring} wait={0} sunY={sunY} centre={centre} scale={scale} />
+          <Ring ring={ring} wait={0.22} sunY={sunY} centre={centre} scale={scale} />
+          {(making || arriving) && !still && (
+            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
               {Array.from({ length: MOTES }, (_, i) => (
-                <Mote key={i} order={i} seconds={seconds} sunY={sunY} centre={centre} ground={ground} scale={scale} />
+                <Mote key={i} order={i} seconds={seconds} lights={lights} taken={taken} sunY={sunY} centre={centre} ground={ground} scale={scale} />
               ))}
-            </Animated.View>
+            </View>
           )}
-          <Animated.View style={[styles.sun, { left: centre - SUN / 2 }, light]} />
-          <Animated.View style={[styles.sun, { left: centre - SUN / 2 }, sun]} />
+          <Animated.View style={[styles.sunPlace, { left: centre - SUN / 2 }, sun]}>
+            <Glow size={SUN} level={glow} />
+            <View style={styles.sun} />
+          </Animated.View>
         </>
       )}
       <Hill top={ground} width={width} height={Math.max(80, height - ground)} />
@@ -172,15 +187,32 @@ function Sky({ mood, making, gathering, arrivals, top, width, centre, height, gr
   );
 }
 
-const MOTE = 22;
+/** How long the last lights take to reach the sun once the recording is here. */
+const GATHER = 700;
 
-function Mote({ order, seconds, sunY, centre, ground, scale }: { order: number; seconds: SharedValue<number>; sunY: SharedValue<number>; centre: number; ground: number; scale: number }) {
-  const size = scale * (order % 3 === 0 ? 1 : order % 3 === 1 ? 0.7 : 0.5);
-  const place = useAnimatedStyle(() => {
-    const { x, y } = moteAt(order, seconds.value, { sun: { x: centre, y: sunY.value }, ground, spread: 150 * scale });
-    return { transform: [{ translateX: x - MOTE / 2 }, { translateY: y - MOTE / 2 }, { scale: size }] };
+/** Light spreading from the sun and fading as it goes. `wait` holds it back, as a part of the whole. */
+function Ring({ ring, wait, sunY, centre, scale }: { ring: SharedValue<number>; wait: number; sunY: SharedValue<number>; centre: number; scale: number }) {
+  const spread = useAnimatedStyle(() => {
+    const along = Math.max(0, (ring.value - wait) / (1 - wait));
+    return { opacity: along > 0 ? 0.42 * (1 - along) : 0, transform: [{ translateY: sunY.value - SUN / 2 }, { scale: scale * (1 + 1.9 * along) }] };
   });
-  return <Animated.View style={[styles.mote, place]} />;
+  return <Animated.View pointerEvents="none" style={[styles.sunPlace, styles.sun, { left: centre - SUN / 2 }, spread]} />;
+}
+
+const MOTE = 16;
+const LIGHTS = [color.sun, '#FFC47A', '#FFE2B0'];
+
+function Mote({ order, seconds, lights, taken, sunY, centre, ground, scale }: { order: number; seconds: SharedValue<number>; lights: SharedValue<number>; taken: SharedValue<number>; sunY: SharedValue<number>; centre: number; ground: number; scale: number }) {
+  const largest = scale * [1, 0.75, 0.6][order % 3];
+  const place = useAnimatedStyle(() => {
+    const { x, y, size } = moteAt(order, seconds.value, { sun: { x: centre, y: sunY.value }, ground, spread: 175 * scale });
+    const pull = taken.value;
+    return {
+      opacity: pull < 1 ? lights.value : 0,
+      transform: [{ translateX: x + (centre - x) * pull - MOTE / 2 }, { translateY: y + (sunY.value - y) * pull - MOTE / 2 }, { scale: largest * size }],
+    };
+  });
+  return <Animated.View style={[styles.mote, { backgroundColor: LIGHTS[order % 3] }, place]} />;
 }
 
 function CheckInForm({ saved, onDone }: { saved?: CheckIn; onDone?: () => void }) {
@@ -225,6 +257,7 @@ function CheckInForm({ saved, onDone }: { saved?: CheckIn; onDone?: () => void }
     timer.current = setTimeout(() => flush.current(), NOTE_DELAY);
   };
   const pick = (value: number) => {
+    if (value !== mood) Haptics.selectionAsync().catch(() => {});
     clearTimeout(timer.current);
     typed.current = null;
     saveCheckIn({ day: today, notes, mood: value });
@@ -263,9 +296,9 @@ function CheckInForm({ saved, onDone }: { saved?: CheckIn; onDone?: () => void }
             onPress={() => pick(m.value)}
             style={styles.mood}
           >
-            <View style={[styles.ring, mood === m.value && { borderColor: color.ink }]}>
+            <Choice on={mood === m.value}>
               <Stamp mood={m.value} size={46} outlined={wide} />
-            </View>
+            </Choice>
             <T as="tiny" bold={mood === m.value} maxFontSizeMultiplier={1.2} numberOfLines={1}>
               {m.label}
             </T>
@@ -296,6 +329,16 @@ function CheckInForm({ saved, onDone }: { saved?: CheckIn; onDone?: () => void }
       )}
     </View>
   );
+}
+
+/** The ring around a mood. The one that's picked swells a little and settles. */
+function Choice({ on, children }: PropsWithChildren<{ on: boolean }>) {
+  const picked = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    picked.value = withSpring(on ? 1 : 0, { mass: 1, stiffness: 260, damping: 14 });
+  }, [picked, on]);
+  const swell = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.07 * picked.value }] }));
+  return <Animated.View style={[styles.ring, on && { borderColor: color.ink }, swell]}>{children}</Animated.View>;
 }
 
 function Making({ onEdit }: { onEdit: () => void }) {
@@ -389,8 +432,9 @@ function Week() {
 const styles = StyleSheet.create({
   header: { position: 'absolute', left: 0 },
   beside: { paddingBottom: 18 },
-  mote: { position: 'absolute', left: 0, top: 0, width: MOTE, height: MOTE, borderRadius: MOTE / 2, backgroundColor: color.sun },
-  sun: { position: 'absolute', top: 0, width: SUN, height: SUN, borderRadius: SUN / 2, backgroundColor: color.sun },
+  mote: { position: 'absolute', left: 0, top: 0, width: MOTE, height: MOTE, borderRadius: MOTE / 2 },
+  sunPlace: { position: 'absolute', top: 0, width: SUN, height: SUN },
+  sun: { width: SUN, height: SUN, borderRadius: SUN / 2, backgroundColor: color.sun },
   panel: { paddingTop: 18 },
   card: { borderRadius: 26, overflow: 'hidden', backgroundColor: color.cream, padding: 18, paddingBottom: 14 },
   moods: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: -6 },

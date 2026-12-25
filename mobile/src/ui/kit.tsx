@@ -1,5 +1,6 @@
 import { createContext, use, type PropsWithChildren, type ReactNode, type ComponentRef, type Ref } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 import { Icon } from './icons';
 import { color, display } from './theme';
@@ -30,23 +31,29 @@ export const onCream = { link: color.green, problem: color.danger };
 export const onSky = { link: color.ink, problem: '#8A1812' };
 export const Tints = createContext(onCream);
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 type ButtonProps = { label: string; onPress: () => void; kind?: 'main' | 'sun' | 'soft'; busy?: boolean; disabled?: boolean; icon?: ReactNode; style?: StyleProp<ViewStyle> };
 
 export function Button({ label, onPress, kind = 'main', busy, disabled, icon, style }: ButtonProps) {
   const [bg, fg] = { main: [color.green, color.white], sun: [color.sun, color.ink], soft: [color.paper, color.ink] }[kind];
+  const down = useSharedValue(0);
+  const press = useAnimatedStyle(() => ({ opacity: disabled ? 0.45 : 1 - 0.14 * down.value, transform: [{ scale: 1 - 0.03 * down.value }] }));
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled, busy: !!busy }}
       disabled={disabled || busy}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 }, style]}
+      onPressIn={() => (down.value = withTiming(1, { duration: 90 }))}
+      onPressOut={() => (down.value = withSpring(0, { mass: 1, stiffness: 320, damping: 16 }))}
+      style={[styles.button, { backgroundColor: bg }, style, press]}
     >
       {busy ? <ActivityIndicator color={fg} /> : icon}
       <T as="label" tint={fg} numberOfLines={1} maxFontSizeMultiplier={1.3}>
         {label}
       </T>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
