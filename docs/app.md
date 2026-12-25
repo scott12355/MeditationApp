@@ -1,0 +1,103 @@
+# App
+
+Lucen 3 is in `mobile/`: Expo SDK 58, React Native and TypeScript, for iPhone, iPhone Duo and iPad. It replaces the .NET MAUI app in `MeditationApp/`, which was version 2.3. Both have the bundle ID `com.lucen.ios`, so version 3 installs as an update.
+
+This page covers what the app does and the everyday jobs. [mobile/README.md](../mobile/README.md) has the commands and folders, and [mobile/AGENTS.md](../mobile/AGENTS.md) has the rules for changing the code.
+
+## What is in it
+
+| Screen | What it does |
+|---|---|
+| Welcome | Three pages for someone new, ending with the daily reminder |
+| Sign in, sign up, verify, reset | Accounts with an email address and password. Signing up sends a code by email |
+| Today | The check-in: a mood from 1 (Very low) to 5 (Great) and a note. Then the day's meditation is made and played |
+| Player | Plays a meditation, also from the lock screen, with 15-second skips |
+| Breathe | Five breathing exercises, with background sounds |
+| Your practice | A night sky with a sun for each day practised, then streaks, totals and milestones for breathing |
+| History | A calendar of moods, notes and meditations. An empty today has a Check in button |
+| Settings | Lucen+, profile, daily reminder, "Share anonymous usage", log out |
+| Profile and account | Name, email, plan, and deleting the account |
+
+### On iPhone Duo and iPad
+
+Each screen has two parts, a scene and the words or controls. When the space is wider than tall, with at least 640 points to use, they sit side by side, split down the middle so that iPhone Duo folds between them. Otherwise they stack, in a column up to 520 points wide.
+
+- **Lay out from the space, never the device's name.** `useLayout()` gives the sizes, and the rule is in `src/ui/arrange.ts`, with tests. The space changes while a screen is open, when a Duo is folded or an iPad window is resized.
+- **Lucen+** opens full screen on iPhone Duo and iPad, and as a sheet on iPhone.
+- iPhone Duo needs a build made with Xcode 27.1 or later, or the app won't fill its screens.
+
+This has been checked on simulators, not yet on a real iPad or Duo.
+
+## Free and Lucen+
+
+| | Free | Lucen+ |
+|---|---|---|
+| Check-ins and history | Yes | Yes |
+| Making a meditation | No | One a day |
+| 4-7-8 Technique, Box Breathing | Yes | Yes |
+| Equal Breathing, Relaxing Breath, Energizing Breath | No | Yes |
+| Ambient sound | Yes | Yes |
+| Nature, rain and ocean sounds | No | Yes |
+
+The rules are in `src/lib/today.ts`, `src/lib/breathing.ts` and `src/lib/sounds.ts`.
+
+RevenueCat holds the plans and says who has Lucen+. The app shows whatever RevenueCat's current offering holds, with prices and trials from the App Store, so changing a plan or price needs no new version. Any active entitlement counts as Lucen+.
+
+## Run it
+
+You need Node 24 (the version in `mobile/.node-version`).
+
+```bash
+cd mobile
+npm install
+npm run web                       # in a browser
+npx expo run:ios                  # iPhone simulator, needs a Mac with Xcode
+npx expo run:ios --device         # an iPhone connected to the Mac
+```
+
+- **Which backend:** development builds use the test backend and release builds use the live one. Set `EXPO_PUBLIC_LUCEN_STAGE` to `test` or `live` to choose. They have separate accounts, so a live account can't sign in to test.
+- **In a browser** the App Store is pretend: choosing a plan switches Lucen+ on, with nothing charged.
+- **Don't delete the app from a phone that had version 2** until someone has signed in to version 3 on it. Check-ins and breathing sessions the old app never uploaded exist only on that phone.
+
+Before pushing, run `npm run check`. It checks the types and runs the tests.
+
+## Branches
+
+| Branch | What a push does |
+|---|---|
+| `main` | Runs the checks on GitHub, updates the browser preview, copies this handbook to the wiki, and is set to start an iPhone build in [Xcode Cloud](releases.md#automatic-builds) |
+| Any other branch | Nothing until it has a pull request, which runs the same checks |
+
+Work goes on its own short branch, then into `main` by pull request. There is no `develop` or `dev` branch for the app.
+
+GitHub's checks are in `.github/workflows/mobile.yml`. One job runs the types and tests. The other builds the app, checks that `mobile/ios` matches `app.json`, then walks through the app on a simulator with a pretend backend (`mobile/e2e/server.mjs`). Its screenshots are attached to the run.
+
+## How data moves
+
+- **The phone first.** Check-ins and breathing sessions are saved in `lucen.db` on the phone, then sent. Without a connection they wait, and go when there is one.
+- **Sending before fetching.** An older copy from the server can't replace something newer on the phone.
+- **One check-in a day**, by the phone's own calendar. Saving again replaces that day's note and mood.
+- **Meditations** are downloaded and kept, so they play offline. A new one is asked about every 3 seconds until it is ready.
+- **Sign-in** is kept in the iPhone's keychain. Losing the connection never signs anyone out.
+- **Deleting an account** asks the backend to delete everything, then clears that person's data from the phone. It doesn't cancel a subscription, and the screen says so.
+
+## Moving from version 2
+
+At the first sign-in, `src/db/legacy.ts` copies over what the old app hadn't uploaded and leaves its files alone. People sign in once after updating. The daily reminder carries over if it was on.
+
+## Common changes
+
+| To change | Edit | Remember |
+|---|---|---|
+| Colours or moods | `src/ui/theme.ts` | The backend only accepts moods 1 to 5 |
+| A breathing exercise | `src/lib/breathing.ts` | Keep the ID and name of an existing one. Saved sessions use both |
+| Background sounds | `src/lib/sounds.ts` and `assets/audio/` | |
+| Reminder wording | `src/platform/notifications.ts` | Keep the two identifiers, so a new reminder replaces the old app's |
+| The backend's address | `src/config.ts` | It is fixed inside each release, so the old address must keep working |
+| Name, icon, splash screen, plugins or a native package | `app.json`, `assets/`, `plugins/` | On a Mac, run `npm run prebuild:ios` and commit `mobile/ios` in the same pull request. GitHub's check fails otherwise |
+
+Never edit `mobile/ios` by hand, and never run plain `npx expo prebuild`, which deletes the script Xcode Cloud needs.
+
+## The version 2 app
+
+`MeditationApp/` and `MeditationApp.Tests/` are the old .NET app. Nothing builds or releases them now. They are useful for seeing how something used to work. The `.md` files inside describe that app only.

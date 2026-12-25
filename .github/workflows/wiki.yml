@@ -1,0 +1,33 @@
+# Copies the handbook in docs/ to the GitHub wiki. The wiki needs one page, made by hand, before the first run.
+name: Copy handbook to wiki
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/*.md', 'scripts/build-wiki.mjs', '.github/workflows/wiki.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Copy the pages
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.wiki.git" /tmp/wiki \
+            || { echo "::error::Couldn't open the wiki. Create its first page on GitHub, then run this again."; exit 1; }
+          find /tmp/wiki -maxdepth 1 -name '*.md' -delete
+          node scripts/build-wiki.mjs /tmp/wiki
+          cd /tmp/wiki
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Copy the handbook from ${GITHUB_SHA::7}"
+          git push
