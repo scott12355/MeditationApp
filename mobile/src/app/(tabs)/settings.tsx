@@ -108,7 +108,8 @@ function Options() {
       </View>
 
       <Group>
-        <Row first label="Privacy Policy" onPress={() => WebBrowser.openBrowserAsync(config.privacyUrl)} />
+        <Row first label="How your data is used" onPress={() => router.push('/data-use')} />
+        <Row label="Privacy Policy" onPress={() => WebBrowser.openBrowserAsync(config.privacyUrl)} />
         <Row label="Terms and Conditions" onPress={() => WebBrowser.openBrowserAsync(config.termsUrl)} />
       </Group>
 

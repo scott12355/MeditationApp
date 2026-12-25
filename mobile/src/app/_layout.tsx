@@ -78,6 +78,8 @@ function Screens() {
             <Stack.Screen name="stats" options={{ headerShown: true, title: 'Your practice', statusBarStyle: 'light', headerUserInterfaceStyle: 'dark', headerTintColor: color.white, headerStyle: { backgroundColor: color.night }, headerTitleStyle: { fontFamily: display.bold, color: color.white } }} />
             <Stack.Screen name="profile" options={{ headerShown: true, title: 'Profile and account' }} />
           </Stack.Protected>
+          {/* Linked from sign-up as well as Settings, so it opens either way. */}
+          <Stack.Screen name="data-use" options={{ headerShown: true, title: 'How your data is used' }} />
         </Stack>
       </View>
     </SignedInData>

@@ -11,7 +11,7 @@ import { creationBlock } from '@/lib/today';
 import { useApp } from '@/state/app';
 import { useAudio } from '@/state/audio';
 import { useData } from '@/state/data';
-import { AiTick } from '@/ui/AiTick';
+import { DataTick } from '@/ui/DataTick';
 import { Icon } from '@/ui/icons';
 import { MOTES, moteAt } from '@/ui/motion';
 import { Button, noOutline, onCream, onSky, Problem, T, TextButton, Tints } from '@/ui/kit';
@@ -328,7 +328,7 @@ function CheckInForm({ saved, asking, onDone }: { saved?: CheckIn; asking: boole
         />
       </View>
       {current?.status === 'FAILED' && !problem ? <Problem>Your meditation couldn’t be made this time. Your check-in is saved, so you can try again.</Problem> : null}
-      {asking ? <AiTick on={aiAllowed} onChange={(on) => (setProblem(null), setAiAllowed(on).catch(() => setProblem('Your answer couldn’t be saved. Try again.')))} /> : null}
+      {asking ? <DataTick on={aiAllowed} onChange={(on) => (setProblem(null), setAiAllowed(on).catch(() => setProblem('Your answer couldn’t be saved. Try again.')))} /> : null}
       <Problem>{problem ?? trouble}</Problem>
       {onDone ? (
         <Button label="Done" onPress={() => (flush.current(), onDone())} />
