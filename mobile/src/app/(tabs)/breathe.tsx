@@ -1,19 +1,21 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 
 import { techniques } from '@/lib/breathing';
 import { breathingStats } from '@/lib/stats';
 import { useApp } from '@/state/app';
 import { useAudio } from '@/state/audio';
 import { useData } from '@/state/data';
-import { breathHill } from '@/ui/breathHill';
+import { breathHill, sunOnHill, tripSeconds } from '@/ui/breathHill';
 import { Icon } from '@/ui/icons';
 import { Button, T } from '@/ui/kit';
 import { MINI_PLAYER_SPACE } from '@/ui/todayLayout';
 import { TabScreen } from '@/ui/TabScreen';
 import { color } from '@/ui/theme';
+import { useClock } from '@/ui/useClock';
 import { sides, useLayout } from '@/ui/useLayout';
 
 const STEPS = [['in', 'In'], ['hold', 'Hold'], ['out', 'Out'], ['rest', 'Hold']] as const;
@@ -43,6 +45,16 @@ function Exercises() {
   const { path, peak } = breathHill(chosen, { width: sky.width, inset, top: base - rise, base, floor: box + 72 });
   const horizon = insets.top + 50 + base;
 
+  // The sun follows the hill in time with the exercise, so it can be tried before it starts.
+  const still = useReducedMotion();
+  const radius = roomy ? 44 : 30;
+  const clock = useClock(true, tripSeconds(chosen), chosen.id);
+  const hill = { width: sky.width, inset, top: base - rise - 4, base };
+  const sun = useAnimatedStyle(() => {
+    const { x, y } = still ? { x: peak, y: hill.top } : sunOnHill(chosen, clock.value, hill, radius);
+    return { transform: [{ translateX: x - radius }, { translateY: y - radius }] };
+  });
+
   return (
     <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: wide ? color.night : color.cream }}>
       {wide && <View style={{ position: 'absolute', left: 0, width, top: horizon, bottom: 0, backgroundColor: color.nightHill }} />}
@@ -59,8 +71,8 @@ function Exercises() {
           </Pressable>
         </View>
         <View accessible accessibilityLabel={`${chosen.name}. ${STEPS.filter(([k]) => chosen[k]).map(([k, w]) => `${w} for ${chosen[k]}`).join(', ')}. ${chosen.cycles} breaths.`} style={{ height: box }}>
+          <Animated.View style={[styles.sun, { width: radius * 2, height: radius * 2, borderRadius: radius }, sun]} />
           <Svg width={sky.width} height={box + 72} style={{ position: 'absolute' }}>
-            <Circle cx={peak} cy={base - rise - 4} r={roomy ? 44 : 30} fill={color.sun} />
             <Path d={path} fill={color.nightHill} />
           </Svg>
           <View style={[styles.counts, { left: inset, right: inset, top: base + 6 }]}>
@@ -123,6 +135,7 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: color.night, overflow: 'hidden' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 44 },
+  sun: { position: 'absolute', left: 0, top: 0, backgroundColor: color.sun },
   counts: { position: 'absolute', flexDirection: 'row' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 8 },
   rule: { borderTopWidth: 1, borderTopColor: color.rule },

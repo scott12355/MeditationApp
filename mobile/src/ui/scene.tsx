@@ -1,19 +1,22 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { FIGURE_BODY, FIGURE_LINES } from './artwork';
 import { color, moodOf } from './theme';
 
-export function Figure({ width, mood = 4, style }: { width: number; mood?: number; style?: StyleProp<ViewStyle> }) {
+/** `breath` is how full its lungs are, 0 to 1. It grows a little from where it sits. */
+export function Figure({ width, mood = 4, breath, style }: { width: number; mood?: number; breath?: SharedValue<number>; style?: StyleProp<ViewStyle> }) {
+  const chest = useAnimatedStyle(() => ({ transform: [{ scaleX: 1 + 0.015 * (breath?.value ?? 0) }, { scaleY: 1 + 0.035 * (breath?.value ?? 0) }] }));
   const mouth = moodOf(mood)!.mouth;
   return (
-    <View style={style} accessible accessibilityRole="image" accessibilityLabel="Lucen’s meditating figure">
+    <Animated.View style={[styles.figure, style, chest]} accessible accessibilityRole="image" accessibilityLabel="Lucen’s meditating figure">
       <Svg width={width} height={(width * 562) / 567} viewBox="0 0 567 562">
         <Path d={FIGURE_BODY} fill={color.skin} />
         <Path d={FIGURE_LINES} fill={color.line} fillRule="evenodd" />
         <Path d={mouth} fill={mood === 5 ? color.line : 'none'} stroke={color.line} strokeWidth={13} strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -42,4 +45,4 @@ export function Stamp({ mood, size, outlined }: { mood: number | null; size: num
   );
 }
 
-const styles = StyleSheet.create({ stamp: { overflow: 'hidden' } });
+const styles = StyleSheet.create({ stamp: { overflow: 'hidden' }, figure: { transformOrigin: '50% 88%' } });

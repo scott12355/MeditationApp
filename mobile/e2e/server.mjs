@@ -46,7 +46,8 @@ const resolvers = {
   },
   getMeditationSessionStatus: ({ sessionID }) => {
     const m = meditations.find((x) => x.sessionID === sessionID);
-    if (++checks >= 3) m.status = 'COMPLETED';
+    // The app asks every 3 seconds. The tour waits up to 15 for the screen to stop moving after a tap, and this one never does.
+    if (++checks >= 10) m.status = 'COMPLETED';
     return { status: m.status, errorMessage: null };
   },
   getMeditationSessionPresignedUrl: ({ sessionID }) => ({ presignedUrl: `http://localhost:${PORT}/audio/${sessionID}` }),
