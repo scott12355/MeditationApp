@@ -110,6 +110,11 @@ export function Field({ label, first, ...rest }: TextInputProps & { label: strin
   return <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor="#6B7060" style={[styles.field, noOutline, !first && styles.rowRule]} {...rest} />;
 }
 
+/** Shows whose account a code or new password is for. Without it, iOS saves the password under the code instead of the email address. */
+export function AccountEmail({ email }: { email: string }) {
+  return <Field first label="Email" value={email} editable={false} autoComplete="email" textContentType="username" style={[styles.field, { color: color.mute }]} />;
+}
+
 export function Problem({ children }: { children: string | null }) {
   const { problem } = use(Tints);
   return children ? (

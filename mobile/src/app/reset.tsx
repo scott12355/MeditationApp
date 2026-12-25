@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { emailProblem, passwordOk } from '@/lib/validation';
 import { useApp } from '@/state/app';
 import { AuthScreen } from '@/ui/AuthScreen';
-import { Button, Field, Group, Problem } from '@/ui/kit';
+import { AccountEmail, Button, Field, Group, Problem } from '@/ui/kit';
 import { PasswordRules } from '@/ui/PasswordRules';
 import { useAttempt } from '@/ui/useAttempt';
 
@@ -35,9 +35,10 @@ export default function Reset() {
   };
 
   return sent ? (
-    <AuthScreen title="Choose a new password" message={`If ${email.trim()} has an account, a 6-digit code is on its way to it.`}>
+    <AuthScreen title="Choose a new password" message="If this address has an account, a 6-digit code is on its way to it.">
       <Group>
-        <Field first label="Code" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} />
+        <AccountEmail email={email.trim()} />
+        <Field label="Code" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} />
         <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" />
       </Group>
       <PasswordRules password={password} />
