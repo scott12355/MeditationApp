@@ -6,7 +6,7 @@ import { analytics } from '@/platform/analytics';
 import { useApp } from '@/state/app';
 import { signUpFor } from '@/state/pendingSignUp';
 import { AuthScreen } from '@/ui/AuthScreen';
-import { Button, Field, Group, Problem, T, TextButton } from '@/ui/kit';
+import { AccountEmail, Button, Field, Group, Problem, T, TextButton } from '@/ui/kit';
 import { useAttempt } from '@/ui/useAttempt';
 
 export default function Verify() {
@@ -33,9 +33,10 @@ export default function Verify() {
   };
 
   return (
-    <AuthScreen title="Check your email" message={`We’ve sent a 6-digit code to ${email}.`}>
+    <AuthScreen title="Check your email" message="We’ve sent a 6-digit code to this address.">
       <Group>
-        <Field first label="Code" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} />
+        <AccountEmail email={email} />
+        <Field label="Code" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} />
       </Group>
       <Problem>{problem}</Problem>
       <View>
