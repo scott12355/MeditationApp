@@ -135,7 +135,7 @@ function Calendar() {
             if (!d) return <View key={`pad${i}`} style={{ width: cell, height: cellHeight }} />;
             const m = checkIns.get(d);
             const made = sessionForDay(meditations, d)?.status === 'COMPLETED';
-            const kept = !!m || made;
+            const kept = !!m?.mood || !!m?.notes.trim() || made;
             const on = d === day;
             return (
               <Pressable
