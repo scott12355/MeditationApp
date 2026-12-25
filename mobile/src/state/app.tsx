@@ -4,12 +4,13 @@ import { createCognito, type Profile } from '../api/cognito';
 import { createLucenApi, type LucenApi } from '../api/lucen';
 import { config } from '../config';
 import type { Store } from '../db/store';
+import { analytics } from '../platform/analytics';
 import { importOldApp, openAppStore, usedOldApp } from '../platform/database';
 import { notificationsAllowed, pendingOldReminder, scheduleDaily } from '../platform/notifications';
 import { shop } from '../platform/purchases';
 import { recordings } from '../platform/recordings';
 import { secrets } from '../platform/secrets';
-import { firstReminder, type Reminder } from './reminder';
+import { checkReminder, type Reminder } from './reminder';
 import { createSession, type Session } from './session';
 
 export type SoundId = 'none' | 'ambient' | 'nature' | 'rain' | 'ocean';
@@ -24,11 +25,14 @@ type App = {
   reminder: Reminder;
   sound: SoundId;
   premium: boolean;
+  /** Whether anonymous usage counts may be sent. */
+  shareUsage: boolean;
   /** Set when a session ended by itself, so the sign-in screen can say why. */
   sessionEnded: boolean;
   finishOnboarding(): void;
   setReminder(r: Reminder): void;
   setSound(s: SoundId): void;
+  setShareUsage(on: boolean): void;
   signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
   deleteAccount(): Promise<void>;
@@ -54,10 +58,12 @@ export function AppProvider({ children }: PropsWithChildren) {
   const [onboarded, setOnboarded] = useState(false);
   const [reminder, setReminderState] = useState<Reminder>({ on: false, hour: 19, minute: 30 });
   const [sound, setSoundState] = useState<SoundId>('ambient');
+  const [shareUsage, setShareUsageState] = useState(true);
   const [premium, setPremium] = useState(false);
   const [sessionEnded, setSessionEnded] = useState(false);
 
   const ended = useRef(() => {});
+  const reminderPicked = useRef(false);
   const cognito = useMemo(() => createCognito(config), []);
   const session: Session = useMemo(() => createSession({ cognito, storage: secrets, onEnded: () => ended.current() }), [cognito]);
   const api = useMemo(() => createLucenApi({ url: config.graphql, token: session.token, refresh: session.refresh }), [session]);
@@ -82,18 +88,28 @@ export function AppProvider({ children }: PropsWithChildren) {
     (async () => {
       const s = await openAppStore();
       shop.start(setPremium);
-      const [seen, savedReminder, savedSound] = await Promise.all([s.getSetting('onboarded'), s.getSetting('reminder'), s.getSetting('sound')]);
+      const [seen, savedReminder, savedSound, savedShare] = await Promise.all([s.getSetting('onboarded'), s.getSetting('reminder'), s.getSetting('sound'), s.getSetting('shareUsage')]);
+      setShareUsageState(savedShare !== '0');
+      analytics.allow(savedShare !== '0');
       const old = usedOldApp();
-      let r: Reminder = savedReminder ? JSON.parse(savedReminder) : firstReminder({ usedOldApp: old, pending: await pendingOldReminder().catch(() => null) });
-      if (r.on && !(await notificationsAllowed().catch(() => false))) r = { ...r, on: false };
-      await s.setSetting('reminder', JSON.stringify(r));
-      setReminderState(r);
-      scheduleDaily(r).catch(() => {});
+      const saved: Reminder | null = savedReminder ? JSON.parse(savedReminder) : null;
+      if (saved) setReminderState(saved);
       if (savedSound) setSoundState(savedSound as SoundId);
       setOnboarded(seen === '1' || old);
       const p = await session.restore().catch(() => null);
       if (p) enter(s, p);
       setStore(s);
+
+      // Expo answers one native call at a time, so while iOS thinks about notifications nothing else gets through.
+      // Leave it until the first screen is up, and ask nothing for someone who has no reminder.
+      setTimeout(async () => {
+        const r = await checkReminder({ saved, usedOldApp: old, pending: pendingOldReminder, allowed: notificationsAllowed });
+        // Someone may have picked a time while iOS was answering.
+        if (reminderPicked.current) return;
+        setReminderState(r);
+        s.setSetting('reminder', JSON.stringify(r));
+        if (r.on || saved?.on || (old && !saved)) scheduleDaily(r).catch(() => {});
+      }, 2000);
     })();
   }, [enter, session]);
 
@@ -107,12 +123,14 @@ export function AppProvider({ children }: PropsWithChildren) {
     reminder,
     sound,
     premium,
+    shareUsage,
     sessionEnded,
     finishOnboarding() {
       setOnboarded(true);
       store!.setSetting('onboarded', '1');
     },
     setReminder(r) {
+      reminderPicked.current = true;
       setReminderState(r);
       store!.setSetting('reminder', JSON.stringify(r));
       scheduleDaily(r).catch(() => {});
@@ -121,11 +139,17 @@ export function AppProvider({ children }: PropsWithChildren) {
       setSoundState(s);
       store!.setSetting('sound', s);
     },
+    setShareUsage(on) {
+      setShareUsageState(on);
+      analytics.allow(on);
+      store!.setSetting('shareUsage', on ? '1' : '0');
+    },
     async signIn(email, password) {
       const p = await session.signIn(email, password);
       await importOldApp(store!, p.sub).catch((e) => console.warn('Old data was not imported', e));
       setSessionEnded(false);
       enter(store!, p);
+      analytics.track('sign_in');
     },
     async signOut() {
       await session.signOut();
@@ -133,6 +157,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     },
     async deleteAccount() {
       await api.deleteAccount(profile!.sub);
+      analytics.track('account_deleted');
       await store!.forget(profile!.sub);
       recordings.removeAll();
       await session.signOut();

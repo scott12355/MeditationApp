@@ -1,4 +1,4 @@
-import { sceneHeight } from '../authLayout';
+import { sceneFigure, sceneHeight } from '../authLayout';
 
 // Padding, title, gap, two fields, gap, button.
 const SIGN_IN_FORM = 20 + 34 + 16 + 109 + 16 + 54;
@@ -19,4 +19,16 @@ test('the scene keeps room for the Back button while typing', () => {
 
 test('the scene is taller when nobody is typing', () => {
   expect(sceneHeight({ height: 844, top: 47, tall: true, typing: false })).toBe(334);
+});
+
+test('on Welcome the scene takes what the words and button leave', () => {
+  const words = 330;
+  expect(sceneHeight({ height: 874, top: 62, tall: true, typing: false, words })).toBe(516);
+  expect(sceneHeight({ height: 678, top: 20, tall: true, typing: false, words })).toBe(348);
+  expect(sceneHeight({ height: 667, top: 20, tall: true, typing: false, words: 500 })).toBe(247);
+});
+
+test('the sun behind the figure stays on screen', () => {
+  expect(sceneFigure({ scene: 250, top: 20, most: 190 })).toBe(175);
+  expect(sceneFigure({ scene: 334, top: 47, most: 190 })).toBe(190);
 });

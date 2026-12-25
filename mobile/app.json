@@ -20,7 +20,7 @@
       "bundleIdentifier": "com.lucen.ios",
       "appleTeamId": "AB3X6W384R",
       "buildNumber": "1",
-      "supportsTablet": false,
+      "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleDevelopmentRegion": "en_GB"
@@ -57,9 +57,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-icon.png",
-          "imageWidth": 180,
-          "backgroundColor": "#EFEBD3"
+          "image": "./assets/splash.png",
+          "resizeMode": "cover",
+          "enableFullScreenImage_legacy": true,
+          "backgroundColor": "#FBDDA9"
         }
       ],
       "@react-native-community/datetimepicker"

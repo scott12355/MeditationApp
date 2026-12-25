@@ -1,4 +1,4 @@
-import type { PropsWithChildren, ReactNode, ComponentRef, Ref } from 'react';
+import { createContext, use, type PropsWithChildren, type ReactNode, type ComponentRef, type Ref } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 
 import { Icon } from './icons';
@@ -25,6 +25,11 @@ export function T({ as = 'body', tint = color.ink, bold, center, style, ...rest 
   );
 }
 
+/** The green and red read well on cream. Straight on the sky they need to be darker. */
+export const onCream = { link: color.green, problem: color.danger };
+export const onSky = { link: color.ink, problem: '#8A1812' };
+export const Tints = createContext(onCream);
+
 type ButtonProps = { label: string; onPress: () => void; kind?: 'main' | 'sun' | 'soft'; busy?: boolean; disabled?: boolean; icon?: ReactNode; style?: StyleProp<ViewStyle> };
 
 export function Button({ label, onPress, kind = 'main', busy, disabled, icon, style }: ButtonProps) {
@@ -45,10 +50,11 @@ export function Button({ label, onPress, kind = 'main', busy, disabled, icon, st
   );
 }
 
-export function TextButton({ label, onPress, tint = color.green, disabled, style }: { label: string; onPress: () => void; tint?: string; disabled?: boolean; style?: StyleProp<TextStyle> }) {
+export function TextButton({ label, onPress, tint, disabled, style }: { label: string; onPress: () => void; tint?: string; disabled?: boolean; style?: StyleProp<TextStyle> }) {
+  const { link } = use(Tints);
   return (
     <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.textButton, { opacity: disabled ? 0.45 : pressed ? 0.5 : 1 }]}>
-      <T as="small" bold tint={tint} style={style}>
+      <T as="small" bold tint={tint ?? link} style={style}>
         {label}
       </T>
     </Pressable>
@@ -105,8 +111,9 @@ export function Field({ label, first, ...rest }: TextInputProps & { label: strin
 }
 
 export function Problem({ children }: { children: string | null }) {
+  const { problem } = use(Tints);
   return children ? (
-    <T as="small" tint={color.danger} accessibilityLiveRegion="polite" accessibilityRole="alert">
+    <T as="small" tint={problem} accessibilityLiveRegion="polite" accessibilityRole="alert">
       {children}
     </T>
   ) : null;

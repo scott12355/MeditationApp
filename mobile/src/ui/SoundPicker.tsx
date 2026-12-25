@@ -1,18 +1,18 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, ReduceMotion, SlideInDown, SlideOutDown } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { sounds } from '@/lib/sounds';
 import { useApp } from '@/state/app';
 import { Icon } from '@/ui/icons';
 import { Group, T } from '@/ui/kit';
 import { color } from '@/ui/theme';
+import { sides, useLayout } from '@/ui/useLayout';
 
 /** Slides up inside the breathing screen. As a system sheet above a full screen, it was missing from what iOS tells VoiceOver. */
 export function SoundPicker({ onClose }: { onClose: () => void }) {
   const { sound, setSound, premium } = useApp();
-  const { bottom } = useSafeAreaInsets();
+  const { insets, page } = useLayout();
   return (
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onAccessibilityEscape={onClose}>
       <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(200)} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,24,36,0.4)' }]}>
@@ -21,7 +21,7 @@ export function SoundPicker({ onClose }: { onClose: () => void }) {
       <Animated.View
         entering={SlideInDown.duration(300).reduceMotion(ReduceMotion.System)}
         exiting={SlideOutDown.duration(220).reduceMotion(ReduceMotion.System)}
-        style={[styles.sheet, { paddingBottom: bottom + 20 }]}
+        style={[styles.sheet, { left: page.left, ...sides(page), paddingBottom: insets.bottom + 20 }]}
       >
         <T as="heading">Background sound</T>
         <Group>
@@ -57,7 +57,7 @@ export function SoundPicker({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 20, paddingTop: 26, gap: 14, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: color.cream },
+  sheet: { position: 'absolute', right: 0, bottom: 0, paddingTop: 26, gap: 14, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: color.cream },
   row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   rule: { borderTopWidth: 1, borderTopColor: '#E4DFC4' },
 });

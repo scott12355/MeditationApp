@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { config } from '@/config';
 import { allowNotifications } from '@/platform/notifications';
@@ -15,20 +14,21 @@ import { PlusScene } from '@/ui/PlusScene';
 import { TabScreen } from '@/ui/TabScreen';
 import { TimePicker } from '@/ui/TimePicker';
 import { color } from '@/ui/theme';
+import { sides, useLayout } from '@/ui/useLayout';
 
 export default function Settings() {
   return (
-    <TabScreen>
+    <TabScreen player="column">
       <Options />
     </TabScreen>
   );
 }
 
 function Options() {
-  const { premium, reminder, setReminder, signOut } = useApp();
+  const { premium, reminder, setReminder, shareUsage, setShareUsage, signOut } = useApp();
   const profile = useProfile();
   const { track } = useAudio();
-  const insets = useSafeAreaInsets();
+  const { insets, column } = useLayout();
   const [refused, setRefused] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
@@ -47,7 +47,7 @@ function Options() {
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="never"
-      contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingTop: insets.top + 6, paddingBottom: insets.bottom + 20 + (track ? MINI_PLAYER_SPACE : 0) }}
+      contentContainerStyle={{ gap: 16, ...sides(column), paddingTop: insets.top + 6, paddingBottom: insets.bottom + 20 + (track ? MINI_PLAYER_SPACE : 0) }}
     >
       <T as="title">Settings</T>
 
@@ -70,7 +70,7 @@ function Options() {
 
       <Group>
         <Row first label="Daily reminder">
-          <Switch style={{ alignSelf: 'center' }} accessibilityLabel="Daily reminder" value={reminder.on} onValueChange={switchReminder} trackColor={{ true: color.green, false: '#CFCAB0' }} {...(Platform.OS === 'web' && { activeThumbColor: color.white, thumbColor: color.white })} />
+          <Switch style={{ alignSelf: 'center' }} accessibilityLabel="Daily reminder" value={reminder.on} onValueChange={switchReminder} {...switchColors} />
         </Row>
         {reminder.on && (
           <Row label="Time">
@@ -85,6 +85,17 @@ function Options() {
         </View>
       )}
 
+      <View style={{ gap: 8 }}>
+        <Group>
+          <Row first label="Share anonymous usage">
+            <Switch style={{ alignSelf: 'center' }} accessibilityLabel="Share anonymous usage" value={shareUsage} onValueChange={setShareUsage} {...switchColors} />
+          </Row>
+        </Group>
+        <T as="small" tint={color.mute} style={{ paddingHorizontal: 18 }}>
+          Counts which screens and exercises get used, to help improve Lucen. Your moods, notes and account are never included.
+        </T>
+      </View>
+
       <Group>
         <Row first label="Privacy Policy" onPress={() => WebBrowser.openBrowserAsync(config.privacyUrl)} />
         <Row label="Terms and Conditions" onPress={() => WebBrowser.openBrowserAsync(config.termsUrl)} />
@@ -96,6 +107,8 @@ function Options() {
     </ScrollView>
   );
 }
+
+const switchColors = { trackColor: { true: color.green, false: '#CFCAB0' }, ...(Platform.OS === 'web' && { activeThumbColor: color.white, thumbColor: color.white }) };
 
 const styles = StyleSheet.create({
   plus: { position: 'absolute', left: 20, top: 16, width: 190, gap: 3 },
