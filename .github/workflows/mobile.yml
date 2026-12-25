@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+        with: { node-version-file: mobile/.node-version, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
@@ -44,7 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+        with: { node-version-file: mobile/.node-version, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - run: npm ci
       - name: Reuse the build when only the tour has changed
         id: app
