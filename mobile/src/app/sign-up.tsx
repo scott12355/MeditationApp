@@ -7,6 +7,7 @@ import { emailProblem, passwordOk } from '@/lib/validation';
 import { useApp } from '@/state/app';
 import { rememberSignUp } from '@/state/pendingSignUp';
 import { AuthScreen } from '@/ui/AuthScreen';
+import { AiTick } from '@/ui/AiTick';
 import { Button, Field, Group, Problem, T } from '@/ui/kit';
 import { PasswordRules } from '@/ui/PasswordRules';
 import { color } from '@/ui/theme';
@@ -18,6 +19,7 @@ export default function SignUp() {
   const [familyName, setFamilyName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [aiAllowed, setAiAllowed] = useState(false);
   const { busy, problem, setProblem, attempt } = useAttempt();
 
   const submit = () => {
@@ -26,7 +28,7 @@ export default function SignUp() {
     if (wrong) return setProblem(wrong);
     attempt(async () => {
       await cognito.signUp({ givenName, familyName, email, password });
-      rememberSignUp(email.trim(), password);
+      rememberSignUp(email.trim(), password, aiAllowed);
       router.push({ pathname: '/verify', params: { email: email.trim() } });
     });
   };
@@ -48,6 +50,7 @@ export default function SignUp() {
         />
       </Group>
       <PasswordRules password={password} />
+      <AiTick on={aiAllowed} onChange={setAiAllowed} />
       <Problem>{problem}</Problem>
       <Button label="Create account" busy={busy} onPress={submit} />
       <T as="small" center tint={color.mute}>

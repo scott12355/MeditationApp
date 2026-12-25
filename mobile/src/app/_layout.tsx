@@ -75,7 +75,6 @@ function Screens() {
             <Stack.Screen name="player" options={{ presentation: 'fullScreenModal' }} />
             <Stack.Screen name="breathing/[id]" options={{ statusBarStyle: 'light', presentation: 'fullScreenModal', gestureEnabled: false }} />
             <Stack.Screen name="plans" options={{ presentation: opensFullScreen(Dimensions.get('screen')) ? 'fullScreenModal' : 'modal' }} />
-            <Stack.Screen name="permission" options={{ presentation: opensFullScreen(Dimensions.get('screen')) ? 'fullScreenModal' : 'modal' }} />
             <Stack.Screen name="stats" options={{ headerShown: true, title: 'Your practice', statusBarStyle: 'light', headerUserInterfaceStyle: 'dark', headerTintColor: color.white, headerStyle: { backgroundColor: color.night }, headerTitleStyle: { fontFamily: display.bold, color: color.white } }} />
             <Stack.Screen name="profile" options={{ headerShown: true, title: 'Profile and account' }} />
           </Stack.Protected>

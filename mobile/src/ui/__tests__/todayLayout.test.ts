@@ -32,6 +32,11 @@ test.each(screens)('the highest sun stays below the title on $name', ({ name: _,
   }
 });
 
+test('the tick box takes its room from the sky, not from the create button', () => {
+  const phone = { ...calm, height: 874, top: 62, bottom: 83 };
+  expect(todayScene({ ...phone, asking: true }).height).toBe(todayScene(phone).height - 58);
+});
+
 test('an iPhone keeps the scene it had', () => {
   expect(todayScene({ ...calm, height: 874, top: 62, bottom: 83 })).toEqual({ height: 450, ground: 392, figure: 168, bare: false });
 });

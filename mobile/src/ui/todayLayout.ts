@@ -7,6 +7,8 @@ export const SUN = 172;
 
 /** Moods, note and button, with the space around them. */
 const CHECK_IN = 341;
+/** The tick box for the AI, on two lines, until someone has agreed. */
+const TICK = 58;
 /** The tallest keyboard, on an iPad on its side or upright. */
 const KEYBOARD = 400;
 /** Sky under the clock for the date and title. */
@@ -14,16 +16,17 @@ const TITLE = 76;
 /** How much of the figure shows above the horizon it sits on. */
 const ABOVE_GROUND = 0.893;
 
-type Screen = { height: number; top: number; bottom: number; typing: boolean; playing: boolean; wide: boolean; figure: number | null };
+type Screen = { height: number; top: number; bottom: number; typing: boolean; playing: boolean; wide: boolean; figure: number | null; asking?: boolean };
 
 /**
  * Today's scene takes what the check-in and the mini player leave, or a whole half when they sit beside it.
  * While someone writes below it, it is only a strip of sky, so the note and its button stay above the keyboard.
  */
-export function todayScene({ height, top, bottom, typing, playing, wide, figure: big }: Screen) {
-  const left = height - CHECK_IN - bottom - (playing ? MINI_PLAYER_SPACE : 0);
+export function todayScene({ height, top, bottom, typing, playing, wide, figure: big, asking }: Screen) {
+  const form = CHECK_IN + (asking ? TICK : 0);
+  const left = height - form - bottom - (playing ? MINI_PLAYER_SPACE : 0);
   /** On a tall iPad there is room above the keyboard for more than a strip. */
-  const spare = height - KEYBOARD - CHECK_IN;
+  const spare = height - KEYBOARD - form;
   const bare = typing && !wide && spare < top + 220;
   const scene = wide ? height : bare ? top + 104 : typing ? Math.min(spare, Math.round(height * 0.62)) : Math.max(top + 220, Math.min(big ? Math.round(height * 0.62) : 470, left));
   const ground = scene - (wide ? Math.round(height * 0.24) : bare ? 24 : 58);

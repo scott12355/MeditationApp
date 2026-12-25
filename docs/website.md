@@ -26,7 +26,7 @@ A push to `main` puts it live through Cloudflare. If a bad version goes live, op
 
 - The app links to `https://lucen.uk/privacy-policy` and `https://lucen.uk/terms-and-conditions`. Those addresses are fixed inside each release, so never move or rename the pages.
 - When you change either one, update its "effective as of" date near the bottom.
-- The policy covers DeepSeek and the usage statistics. The app names DeepSeek too, on its [permission screen](app.md#permission-for-ai). If the app starts collecting something new, change the policy, the [store privacy form](store-privacy-form.md) and the app together.
+- The policy covers DeepSeek and the usage statistics. The app names DeepSeek too, in its [tick box](app.md#permission-for-ai). If the app starts collecting something new, change the policy, the [store privacy form](store-privacy-form.md) and the app together.
 - The policy gives `scott@scott12355.uk` as the contact. The sign-up email gives `help@lucen-meditation.com`. Whether that one still reaches Scott: to fill in.
 
 ## Two addresses

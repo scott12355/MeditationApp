@@ -36,7 +36,8 @@ type App = {
   setSound(s: SoundId): void;
   setShareUsage(on: boolean): void;
   setAiAllowed(on: boolean): Promise<void>;
-  signIn(email: string, password: string): Promise<void>;
+  /** `agreed` is the box ticked while signing up. Without it, whatever this person chose before still stands. */
+  signIn(email: string, password: string, agreed?: boolean): Promise<void>;
   signOut(): Promise<void>;
   deleteAccount(): Promise<void>;
 };
@@ -154,9 +155,10 @@ export function AppProvider({ children }: PropsWithChildren) {
       await store!.setAgreedWriter(profile!.sub, on ? config.writer.id : null);
       setAiAllowedState(on);
     },
-    async signIn(email, password) {
+    async signIn(email, password, agreed) {
       const p = await session.signIn(email, password);
       await importOldApp(store!, p.sub).catch((e) => console.warn('Old data was not imported', e));
+      if (agreed) await store!.setAgreedWriter(p.sub, config.writer.id);
       setSessionEnded(false);
       await enter(store!, p);
       analytics.track('sign_in');

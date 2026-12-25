@@ -88,11 +88,11 @@ function Options() {
       <View style={{ gap: 8 }}>
         <Group>
           <Row first label="Meditations written by AI">
-            <Switch style={{ alignSelf: 'center' }} accessibilityLabel="Meditations written by AI" value={aiAllowed} onValueChange={(on) => (on ? router.push('/permission') : setAiAllowed(false))} {...switchColors} />
+            <Switch style={{ alignSelf: 'center' }} accessibilityLabel="Meditations written by AI" value={aiAllowed} onValueChange={setAiAllowed} {...switchColors} />
           </Row>
         </Group>
         <T as="small" tint={color.mute} style={{ paddingHorizontal: 18 }}>
-          Sends your moods and notes to {config.writer.name} when you ask for a meditation. While this is off, nothing is sent there.
+          Sends your moods and notes from the past week to {config.writer.name}, {config.writer.about}, when you ask for a meditation. While this is off, nothing is sent there.
         </T>
       </View>
 

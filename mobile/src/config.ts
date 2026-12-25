@@ -28,7 +28,7 @@ export const config = {
   revenueCatKey: 'appl_jOuHsNSjVHqUMcFuDJjBIqrePRv',
   /**
    * The AI that is sent people's moods and notes to write their meditations. The backend decides which one it is, so change
-   * both together. Everyone is asked again when `id` changes, because they only agreed to the one before.
+   * both together. The terms and privacy policy name it too. Everyone is asked again when `id` changes, because they only agreed to the one before.
    */
   writer: { id: 'deepseek', name: 'DeepSeek', about: 'an AI company in China' },
   privacyUrl: 'https://lucen.uk/privacy-policy',
