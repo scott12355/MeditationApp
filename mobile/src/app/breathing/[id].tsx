@@ -133,7 +133,7 @@ function Session({ technique, onAgain }: { technique: (typeof techniques)[number
     <Animated.View style={[{ flex: 1 }, sky]}>
       <Animated.View style={[styles.sun, { left: space.centre - SUN / 2 }, sun]} />
       <Hill top={ground} width={width} height={height - ground} fill={color.nightGround} />
-      <Figure width={figure} style={{ position: 'absolute', left: space.centre - figure / 2, top: ground - figure * 0.885 }} />
+      <Figure width={figure} breath={level} style={{ position: 'absolute', left: space.centre - figure / 2, top: ground - figure * 0.885 }} />
 
       <View style={[styles.top, { left: insets.left + 20, right: insets.right + 20, top: insets.top + 6 }]}>
         <RoundButton label="End session" onPress={() => router.back()} style={styles.pill}>

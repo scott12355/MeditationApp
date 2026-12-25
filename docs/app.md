@@ -28,6 +28,15 @@ Each screen has two parts, a scene and the words or controls. When the space is 
 
 This has been checked on simulators, not yet on a real iPad or Duo.
 
+### Movement
+
+The sun breathes. That is the one idea behind the app's animation, so new movement should follow it or answer something the person did.
+
+- **Today**, while a meditation is made: the sun rises for 4 seconds and sinks for 6, small lights drift into it, and the figure breathes along. When the recording arrives, the sun gives off one ring of light and the phone taps.
+- **Breathe**: the sun crosses the hill in time with the chosen exercise.
+- **Player and breathing session**: the figure breathes. **Your practice**: the week's suns come up once.
+- With Reduce Motion on, all of this stays still. The sums are in `src/ui/motion.ts` and `src/ui/breathHill.ts`, with tests, and the clock is in `src/ui/useClock.ts`. It rests while another tab is showing.
+
 ## Free and Lucen+
 
 | | Free | Lucen+ |

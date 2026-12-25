@@ -12,6 +12,7 @@ import { Icon, SkipIcon } from '@/ui/icons';
 import { Button, RoundButton, T } from '@/ui/kit';
 import { Figure, Hill } from '@/ui/scene';
 import { color, moodOf } from '@/ui/theme';
+import { useBreath } from '@/ui/useClock';
 import { useLayout } from '@/ui/useLayout';
 
 /** The sun crosses the sky as the meditation plays: rising, overhead at halfway, then setting. */
@@ -30,6 +31,7 @@ function Sitting() {
   const { playing, progress, position, duration } = usePlayback();
   const { width, height, insets, wide, roomy, figure: big, sky, page } = useLayout();
   const { centre } = sky;
+  const breath = useBreath(playing);
   const [dragging, setDragging] = useState<number | null>(null);
 
   const mood = moodOf(checkIns.get(track?.day ?? '')?.mood) ?? moodOf(4)!;
@@ -59,7 +61,7 @@ function Sitting() {
         <Circle cx={x} cy={y} r={46} fill={color.sun} />
       </Svg>
       <Hill top={ground} width={width} height={height - ground} fill={color.land} />
-      <Figure width={figure} mood={mood.value} style={{ position: 'absolute', left: centre - figure / 2, top: ground - figure * 0.867 }} />
+      <Figure width={figure} mood={mood.value} breath={breath.level} style={{ position: 'absolute', left: centre - figure / 2, top: ground - figure * 0.867 }} />
       <RoundButton label="Close player" onPress={() => router.back()} style={[styles.close, { left: insets.left + 20, top: insets.top + 6 }]}>
         <Icon name="down" />
       </RoundButton>

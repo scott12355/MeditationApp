@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { longDay, dayKey, weekOf } from '@/lib/dates';
@@ -16,6 +17,17 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /** How far a day's sun has risen, by minutes breathed. Five minutes is as high as it goes. */
 const lift = (seconds: number) => Math.min(1, seconds / 300);
+
+/** One day's sun, coming up from behind the hill when the screen opens. */
+function DaySun({ order, x, y, from, size }: { order: number; x: number; y: number; from: number; size: number }) {
+  const still = useReducedMotion();
+  const up = useSharedValue(still ? 1 : 0);
+  useEffect(() => {
+    up.value = withDelay(250 + order * 110, withTiming(1, { duration: 1100, easing: Easing.out(Easing.cubic) }));
+  }, [up, order]);
+  const place = useAnimatedStyle(() => ({ transform: [{ translateY: from + (y - from) * up.value - size }] }));
+  return <Animated.View style={[{ position: 'absolute', left: x - size, top: 0, width: size * 2, height: size * 2, borderRadius: size, backgroundColor: color.sun }, place]} />;
+}
 
 export default function Stats() {
   const { breathing, today } = useData();
@@ -59,14 +71,18 @@ export default function Stats() {
         </T>
       </View>
       <View style={wide ? { position: 'absolute', left: 0, right: 0, top: horizon - rise } : { backgroundColor: color.night }}>
-        <Svg width={sky.width} height={rise + 1}>
+        <View style={{ height: rise + 1, overflow: 'hidden' }}>
           {week.map((d, i) => {
             const seconds = secondsOn(d);
             const size = wide ? 26 : 16;
-            return seconds > 0 && <Circle key={d} cx={sky.paddingLeft + step * (i + 0.5)} cy={rise - 20 - lift(seconds) * (rise - 40 - size)} r={size} fill={color.sun} />;
+            return seconds > 0 && <DaySun key={d} order={i} x={sky.paddingLeft + step * (i + 0.5)} y={rise - 20 - lift(seconds) * (rise - 40 - size)} from={rise + size} size={size} />;
           })}
-          {!wide && <Path d={`M0 ${rise - 8}Q${sky.width / 2} ${rise - 32} ${sky.width} ${rise - 8}V${rise + 1}H0Z`} fill={color.nightHill} />}
-        </Svg>
+          {!wide && (
+            <Svg width={sky.width} height={rise + 1} style={{ position: 'absolute' }}>
+              <Path d={`M0 ${rise - 8}Q${sky.width / 2} ${rise - 32} ${sky.width} ${rise - 8}V${rise + 1}H0Z`} fill={color.nightHill} />
+            </Svg>
+          )}
+        </View>
       </View>
       <View style={[sides(sky), wide && { position: 'absolute', left: 0, right: 0, top: horizon + 6 }, { gap: 18, paddingBottom: 24 }]}>
         <View accessible accessibilityLabel={`${s.week} sessions this week. The goal is ${WEEK_GOAL}.`} style={{ flexDirection: 'row' }}>

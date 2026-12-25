@@ -1,7 +1,8 @@
-import { router } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AppState, Keyboard, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, interpolateColor, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { CheckIn } from '@/api/lucen';
@@ -11,17 +12,21 @@ import { useApp } from '@/state/app';
 import { useAudio } from '@/state/audio';
 import { useData } from '@/state/data';
 import { Icon } from '@/ui/icons';
+import { MOTES, moteAt } from '@/ui/motion';
 import { Button, noOutline, onCream, onSky, Problem, T, TextButton, Tints } from '@/ui/kit';
 import { Figure, Hill, Stamp } from '@/ui/scene';
 import { TabScreen } from '@/ui/TabScreen';
 import { color, moods } from '@/ui/theme';
 import { FIGURE, MINI_PLAYER_SPACE, SUN, sunCentre, todayScene } from '@/ui/todayLayout';
+import { useBreath } from '@/ui/useClock';
 import { sides, useLayout } from '@/ui/useLayout';
 import { useTyping } from '@/ui/useTyping';
 
 const NOTE_DELAY = 1000;
 /** How far the sun's centre sits above the horizon, by mood. */
 const SUN_ABOVE = [-50, -4, 44, 100, 140];
+/** How far it sinks and climbs with the breath while a meditation is being made. */
+const BREATH_ABOVE = [6, 140];
 
 export default function Today() {
   const { today } = useData();
@@ -33,7 +38,7 @@ export default function Today() {
 }
 
 function Day() {
-  const { today, checkIns, current, downloaded } = useData();
+  const { today, checkIns, current, downloaded, online } = useData();
   const [editing, setEditing] = useState(false);
   const saved = checkIns.get(today);
   const { width, height, insets, wide, figure, sky, page } = useLayout();
@@ -47,20 +52,24 @@ function Day() {
   const ready = current?.status === 'COMPLETED' && downloaded;
   const mode = editing || !(making || ready) ? 'check-in' : making ? 'making' : 'ready';
   const title = { 'check-in': 'How are you feeling?', making: 'Making your meditation', ready: 'Your meditation is ready' }[mode];
+  // What changes while someone watches fades in. A meditation that arrives then gets its moment too.
+  const [seen, setSeen] = useState({ mode, moved: false, arrivals: 0 });
+  if (seen.mode !== mode) setSeen({ mode, moved: true, arrivals: seen.arrivals + (seen.mode === 'making' && mode === 'ready' ? 1 : 0) });
+  const fade = seen.moved ? FadeIn.duration(400) : undefined;
   // Until a mood is picked the sun waits in the middle.
   const mood = saved?.mood ?? 3;
 
   const heading = (
-    <>
+    <Animated.View key={mode} entering={fade} style={{ gap: 3 }}>
       <T as="small">{longDay(today)}</T>
       <T as="title" numberOfLines={1} adjustsFontSizeToFit style={mode === 'check-in' ? undefined : { fontSize: 30 }}>
         {title}
       </T>
-    </>
+    </Animated.View>
   );
   const above = (
     <View style={wide ? StyleSheet.absoluteFill : undefined}>
-      <Sky mood={mood} {...scene} top={insets.top} width={width} centre={sky.centre} />
+      <Sky mood={mood} making={mode === 'making'} gathering={mode === 'making' && online} arrivals={seen.arrivals} {...scene} top={insets.top} width={width} centre={sky.centre} />
       {!wide && <View style={[styles.header, { top: insets.top + 6, width: sky.width }, sides(sky)]}>{heading}</View>}
     </View>
   );
@@ -85,7 +94,13 @@ function Day() {
           {wide ? <View style={styles.beside}>{heading}</View> : null}
           <Tints value={wide ? onSky : onCream}>
             <View ref={form} collapsable={false}>
-              {mode === 'check-in' ? <CheckInForm saved={saved} onDone={editing ? () => setEditing(false) : undefined} /> : mode === 'making' ? <Making onEdit={() => setEditing(true)} /> : <Ready onEdit={() => setEditing(true)} />}
+              {mode === 'check-in' ? (
+                <CheckInForm saved={saved} onDone={editing ? () => setEditing(false) : undefined} />
+              ) : (
+                <Animated.View key={mode} entering={fade}>
+                  {mode === 'making' ? <Making onEdit={() => setEditing(true)} /> : <Ready onEdit={() => setEditing(true)} />}
+                </Animated.View>
+              )}
             </View>
           </Tints>
         </View>
@@ -94,28 +109,78 @@ function Day() {
   );
 }
 
-function Sky({ mood, top, width, centre, height, ground, figure, bare }: { mood: number; top: number; width: number; centre: number; height: number; ground: number; figure: number; bare: boolean }) {
+type SkyProps = {
+  mood: number; making: boolean; gathering: boolean; arrivals: number;
+  top: number; width: number; centre: number; height: number; ground: number; figure: number; bare: boolean;
+};
+
+/**
+ * The day's mood as a sky. While a meditation is made the sun breathes, with small lights gathering in it, and the
+ * figure breathes along. When the recording arrives, the sun gives that light back in one ring and goes to its place.
+ */
+function Sky({ mood, making, gathering, arrivals, top, width, centre, height, ground, figure, bare }: SkyProps) {
   const scale = figure / FIGURE;
   const still = useReducedMotion();
+  const focused = useIsFocused();
   const at = useSharedValue(mood);
   useEffect(() => {
     at.value = still ? mood : withTiming(mood, { duration: 700 });
   }, [at, mood, still]);
 
-  const sky = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(at.value, [1, 2, 3, 4, 5], moods.map((m) => m.sky)) }));
-  const sun = useAnimatedStyle(() => {
+  const { seconds, amount, level } = useBreath(making);
+  const ring = useSharedValue(1);
+  useEffect(() => {
+    if (!arrivals || !focused) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    if (still) return;
+    ring.value = 0;
+    ring.value = withTiming(1, { duration: 2200, easing: Easing.out(Easing.cubic) });
+    // Once for each arrival, and only for someone looking at it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrivals]);
+
+  const sunY = useDerivedValue(() => {
     const i = Math.min(3, Math.floor(at.value - 1));
     const above = SUN_ABOVE[i] + (SUN_ABOVE[i + 1] - SUN_ABOVE[i]) * (at.value - 1 - i);
-    return { transform: [{ translateY: sunCentre(above, { ground, figure, top }) - SUN / 2 }, { scale }] };
+    const place = sunCentre(above, { ground, figure, top });
+    const low = sunCentre(BREATH_ABOVE[0], { ground, figure, top });
+    const high = sunCentre(BREATH_ABOVE[1], { ground, figure, top });
+    return place * (1 - amount.value) + low * amount.value + (high - low) * level.value;
   });
+  const sky = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(Math.min(5, at.value + level.value * 0.6), [1, 2, 3, 4, 5], moods.map((m) => m.sky)) }));
+  const sun = useAnimatedStyle(() => ({ transform: [{ translateY: sunY.value - SUN / 2 }, { scale: scale * (1 + 0.1 * Math.sin(Math.PI * ring.value)) }] }));
+  const light = useAnimatedStyle(() => ({ opacity: 0.55 * (1 - ring.value), transform: [{ translateY: sunY.value - SUN / 2 }, { scale: scale * (1 + 1.5 * ring.value) }] }));
 
   return (
     <Animated.View style={[{ height, overflow: 'hidden' }, sky]}>
-      {!bare && <Animated.View style={[styles.sun, { left: centre - SUN / 2 }, sun]} />}
+      {!bare && (
+        <>
+          {gathering && !still && (
+            <Animated.View pointerEvents="none" entering={FadeIn.duration(1200)} exiting={FadeOut.duration(500)} style={StyleSheet.absoluteFill}>
+              {Array.from({ length: MOTES }, (_, i) => (
+                <Mote key={i} order={i} seconds={seconds} sunY={sunY} centre={centre} ground={ground} scale={scale} />
+              ))}
+            </Animated.View>
+          )}
+          <Animated.View style={[styles.sun, { left: centre - SUN / 2 }, light]} />
+          <Animated.View style={[styles.sun, { left: centre - SUN / 2 }, sun]} />
+        </>
+      )}
       <Hill top={ground} width={width} height={Math.max(80, height - ground)} />
-      {!bare && <Figure width={figure} mood={mood} style={{ position: 'absolute', left: centre - figure / 2, top: ground - figure * 0.893 }} />}
+      {!bare && <Figure width={figure} mood={mood} breath={level} style={{ position: 'absolute', left: centre - figure / 2, top: ground - figure * 0.893 }} />}
     </Animated.View>
   );
+}
+
+const MOTE = 22;
+
+function Mote({ order, seconds, sunY, centre, ground, scale }: { order: number; seconds: SharedValue<number>; sunY: SharedValue<number>; centre: number; ground: number; scale: number }) {
+  const size = scale * (order % 3 === 0 ? 1 : order % 3 === 1 ? 0.7 : 0.5);
+  const place = useAnimatedStyle(() => {
+    const { x, y } = moteAt(order, seconds.value, { sun: { x: centre, y: sunY.value }, ground, spread: 150 * scale });
+    return { transform: [{ translateX: x - MOTE / 2 }, { translateY: y - MOTE / 2 }, { scale: size }] };
+  });
+  return <Animated.View style={[styles.mote, place]} />;
 }
 
 function CheckInForm({ saved, onDone }: { saved?: CheckIn; onDone?: () => void }) {
@@ -234,6 +299,7 @@ function CheckInForm({ saved, onDone }: { saved?: CheckIn; onDone?: () => void }
 }
 
 function Making({ onEdit }: { onEdit: () => void }) {
+  const still = useReducedMotion();
   const { current, online, trouble } = useData();
   const downloading = current?.status === 'COMPLETED';
   return (
@@ -243,8 +309,9 @@ function Making({ onEdit }: { onEdit: () => void }) {
           ? 'You’re offline. Your meditation will arrive once you’re connected again.'
           : downloading
             ? `It’s finished. Saving it to your ${Platform.OS === 'ios' && Platform.isPad ? 'iPad' : 'phone'} now.`
-            : 'It’s being written and recorded from today’s check-in, which takes a few minutes. You can leave the app and come back.'}
+            : 'It’s being made from today’s check-in, which takes a few minutes. You can leave the app.'}
       </T>
+      {still ? null : <T>Breathe in as the sun rises, out as it sinks.</T>}
       <Problem>{trouble}</Problem>
       <View style={styles.between}>
         <TextButton label="Try a breathing exercise" onPress={() => router.navigate('/breathe')} />
@@ -320,8 +387,9 @@ function Week() {
 }
 
 const styles = StyleSheet.create({
-  header: { position: 'absolute', left: 0, gap: 3 },
-  beside: { gap: 3, paddingBottom: 18 },
+  header: { position: 'absolute', left: 0 },
+  beside: { paddingBottom: 18 },
+  mote: { position: 'absolute', left: 0, top: 0, width: MOTE, height: MOTE, borderRadius: MOTE / 2, backgroundColor: color.sun },
   sun: { position: 'absolute', top: 0, width: SUN, height: SUN, borderRadius: SUN / 2, backgroundColor: color.sun },
   panel: { paddingTop: 18 },
   card: { borderRadius: 26, overflow: 'hidden', backgroundColor: color.cream, padding: 18, paddingBottom: 14 },
