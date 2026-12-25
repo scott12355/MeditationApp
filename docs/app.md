@@ -32,9 +32,11 @@ This has been checked on simulators, not yet on a real iPad or Duo.
 
 The sun breathes. That is the one idea behind the app's animation, so new movement should follow it or answer something the person did.
 
-- **Today**, while a meditation is made: the sun rises for 4 seconds and sinks for 6, small lights drift into it, and the figure breathes along. When the recording arrives, the sun gives off one ring of light and the phone taps.
-- **Breathe**: the sun crosses the hill in time with the chosen exercise.
-- **Player and breathing session**: the figure breathes. **Your practice**: the week's suns come up once.
+- **Today**: picking a mood moves the sun, the sky and the figure's mouth together, and the phone ticks. While a meditation is made, the sun rises for 4 seconds and sinks for 6, small lights are drawn into it on the in breath, and the figure breathes along. When the recording arrives, the last lights rush in, the sun gives off two rings of light and the phone taps.
+- **Breathing session**: the sun follows the exercise, stars come out as it sets, and the land catches its light. The end is one last sunrise.
+- **Breathe**: the sun crosses the hill in time with the chosen exercise. Choosing another reshapes the hill.
+- **Player**: the sun rises when it opens, glides on a skip, and sets when the recording ends. **History**: the sky changes to the day's colour. **Your practice**: the week's suns come up once.
+- **The figure** breathes by lengthening its chest. It is drawn in three bands that only move, so nothing is redrawn sixty times a second. The sun's glow follows half a second behind it.
 - With Reduce Motion on, all of this stays still. The sums are in `src/ui/motion.ts` and `src/ui/breathHill.ts`, with tests, and the clock is in `src/ui/useClock.ts`. It rests while another tab is showing.
 
 ## Free and Lucen+

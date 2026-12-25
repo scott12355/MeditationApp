@@ -1,6 +1,7 @@
 import { techniques } from '../../lib/breathing';
 import { breathHill, sunOnHill, tripSeconds } from '../breathHill';
-import { BREATH, breathLevel, MOTES, moteAt } from '../motion';
+import { moods } from '../theme';
+import { BREATH, breathLevel, follow, glowLevel, MOTES, mouthPath, moteAt } from '../motion';
 
 describe('breathing while a meditation is made', () => {
   test('fills on the way in, empties on the way out, and starts again without a jump', () => {
@@ -26,6 +27,29 @@ describe('breathing while a meditation is made', () => {
     for (let i = 0; i < MOTES; i++) expect(at(i, length).y).toBeCloseTo(at(i, 0).y);
     expect(new Set(Array.from({ length: MOTES }, (_, i) => at(i, 0).along.toFixed(3))).size).toBe(MOTES);
   });
+});
+
+describe('the glow', () => {
+  test('is a moment behind the sun, without a jump when the breath starts again', () => {
+    expect(glowLevel(2)).toBeLessThan(breathLevel(2));
+    expect(glowLevel(7)).toBeGreaterThan(breathLevel(7));
+    expect(glowLevel(9.999)).toBeCloseTo(glowLevel(0), 2);
+  });
+
+  test('catches up at the same pace however often the screen draws', () => {
+    const run = (fps: number) => Array.from({ length: fps }).reduce<number>((g) => follow(g, 1, 1 / fps), 0);
+    expect(run(120)).toBeCloseTo(run(30), 5);
+    expect(run(60)).toBeGreaterThan(0.8);
+  });
+});
+
+test('every mood has a mouth, and they change from one to the next without a jump', () => {
+  const numbers = (mood: number) => mouthPath(mood).match(/-?[\d.]+/g)!.map(Number);
+  expect(new Set(moods.map((m) => mouthPath(m.value))).size).toBe(moods.length);
+  for (let m = 1; m < 5; m += 0.01) numbers(m).forEach((n, i) => expect(Math.abs(n - numbers(m + 0.01)[i])).toBeLessThan(1));
+  // The sun can swing past the last mood. The mouth can't.
+  expect(mouthPath(5.4)).toBe(mouthPath(5));
+  expect(mouthPath(0.6)).toBe(mouthPath(1));
 });
 
 describe('the sun crossing an exercise', () => {

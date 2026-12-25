@@ -1,9 +1,10 @@
 import type { Technique } from '../lib/breathing';
 
+type Lengths = Pick<Technique, 'in' | 'hold' | 'out' | 'rest'>;
 type Box = { width: number; inset: number; top: number; base: number };
 
 /** Where the hill turns: the top of the climb, the start of the way down, and the bottom again. */
-function corners(t: Technique, o: Box) {
+function corners(t: Lengths, o: Box) {
   'worklet';
   const k = (o.width - o.inset * 2) / (t.in + t.hold + t.out + t.rest);
   const full = o.inset + t.in * k;
@@ -12,7 +13,8 @@ function corners(t: Technique, o: Box) {
 }
 
 /** The technique drawn as a hill: up for the in breath, flat for holds, down for the out breath. */
-export function breathHill(t: Technique, o: Box & { floor: number }) {
+export function breathHill(t: Lengths, o: Box & { floor: number }) {
+  'worklet';
   const { full, falling, empty } = corners(t, o);
   const slope = (x1: number, y1: number, x2: number, y2: number) => `C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}`;
   return {

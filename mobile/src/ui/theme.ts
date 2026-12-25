@@ -22,11 +22,11 @@ export const display = { semibold: 'Quicksand_600SemiBold', bold: 'Quicksand_700
 
 export type Mood = 1 | 2 | 3 | 4 | 5;
 export const moods = [
-  { value: 1, label: 'Very low', sky: '#A9BFCB', stampY: 31, mouth: 'M256 150Q283.5 126 311 150' },
-  { value: 2, label: 'Low', sky: '#C3D3D0', stampY: 25.5, mouth: 'M260 146Q283.5 132 307 146' },
-  { value: 3, label: 'Okay', sky: '#DCE4CC', stampY: 20, mouth: 'M260 141L307 141' },
-  { value: 4, label: 'Good', sky: '#FBDDA9', stampY: 14, mouth: 'M260 135Q283.5 156 307 135' },
-  { value: 5, label: 'Great', sky: '#FFE08F', stampY: 9.5, mouth: 'M255 131Q283.5 172 312 131Z' },
+  { value: 1, label: 'Very low', sky: '#A9BFCB', stampY: 31 },
+  { value: 2, label: 'Low', sky: '#C3D3D0', stampY: 25.5 },
+  { value: 3, label: 'Okay', sky: '#DCE4CC', stampY: 20 },
+  { value: 4, label: 'Good', sky: '#FBDDA9', stampY: 14 },
+  { value: 5, label: 'Great', sky: '#FFE08F', stampY: 9.5 },
 ] as const;
 
 export const moodOf = (value: number | null | undefined) => moods.find((m) => m.value === value) ?? null;

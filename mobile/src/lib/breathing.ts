@@ -48,22 +48,31 @@ export const phaseLabel: Record<PhaseKind, string> = { in: 'Breathe in', hold: '
 export const phasesOf = (t: Technique) =>
   (['in', 'hold', 'out', 'rest'] as const).map((kind) => ({ kind, seconds: t[kind] })).filter((p) => p.seconds > 0);
 
+type Lengths = Pick<Technique, PhaseKind>;
+
 const cycleSeconds = (t: Technique) => t.in + t.hold + t.out + t.rest;
 export const totalSeconds = (t: Technique) => cycleSeconds(t) * t.cycles;
 
 export const cyclesDone = (t: Technique, elapsed: number) => Math.min(t.cycles, Math.floor(elapsed / cycleSeconds(t)));
 
-const ease = (x: number) => 0.5 - Math.cos(Math.PI * x) / 2;
+/** How full the lungs are, 0 to 1, after `elapsed` seconds. Runs on the UI thread, so the sun keeps time when the app is busy. */
+export function lungsAt(t: Lengths, elapsed: number) {
+  'worklet';
+  const into = elapsed % (t.in + t.hold + t.out + t.rest);
+  if (into < t.in) return 0.5 - Math.cos((Math.PI * into) / t.in) / 2;
+  const out = into - t.in - t.hold;
+  if (out < 0) return 1;
+  return out < t.out ? 0.5 + Math.cos((Math.PI * out) / t.out) / 2 : 0;
+}
 
-/** Where a session is after `elapsed` seconds. `level` is how full the lungs are, 0 to 1. */
+/** Where a session is after `elapsed` seconds. */
 export function breathAt(t: Technique, elapsed: number) {
-  if (elapsed >= totalSeconds(t)) return { cycle: t.cycles, kind: phasesOf(t).at(-1)!.kind, count: 0, level: 0, done: true };
+  if (elapsed >= totalSeconds(t)) return { cycle: t.cycles, kind: phasesOf(t).at(-1)!.kind, count: 0, done: true };
   const cycle = Math.floor(elapsed / cycleSeconds(t)) + 1;
   let into = elapsed - (cycle - 1) * cycleSeconds(t);
   const phases = phasesOf(t);
   let i = 0;
   while (into >= phases[i].seconds) into -= phases[i++].seconds;
   const { kind, seconds } = phases[i];
-  const level = kind === 'in' ? ease(into / seconds) : kind === 'out' ? 1 - ease(into / seconds) : kind === 'hold' ? 1 : 0;
-  return { cycle, kind, count: Math.ceil(seconds - into), level, done: false };
+  return { cycle, kind, count: Math.ceil(seconds - into), done: false };
 }
