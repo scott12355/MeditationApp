@@ -130,11 +130,10 @@ const images = [
 ];
 
 /** A 1206 by 2622 screenshot: a caption over a phone, standing in front of its own sky and hills. */
-const screenshot = ({ caption, note, screen, backdrop, tint = color.ink, frame }) => `
+const screenshot = ({ caption, screen, backdrop, tint = color.ink, frame }) => `
   ${backdrop}
   <g text-anchor="middle" fill="${tint}">
     <g font-size="122" letter-spacing="-3">${caption.map((line, i) => `<text x="603" y="${236 + i * 134}">${line}</text>`).join('')}</g>
-    ${note ? `<text x="603" y="462" font-size="54">${note}</text>` : ''}
   </g>
   ${phone(153, 566, 900, screen, frame)}`;
 
@@ -148,7 +147,6 @@ const plain = (fill) => `<rect width="100%" height="100%" fill="${fill}"/>`;
 const screenshots = {
   '1-player': screenshot({
     caption: ['Meditation made', 'for your day'],
-    note: 'With Lucen+',
     screen: player(true),
     backdrop: sky(603, 1400, [660, 1010, 1330, 1700]) + day,
   }),
@@ -194,7 +192,7 @@ const captions = {
 };
 
 /** The same six for iPad and iPhone Duo, drawn around the screens that capture.mjs saves. */
-function bigScreenshot(name, { width, height, folder, size, top, left = (width - size) / 2, ratio, bezel, radius, font, notes, extra }) {
+function bigScreenshot(name, { width, height, folder, size, top, left = (width - size) / 2, ratio, bezel, radius, font, captionTop, extra }) {
   const screen = name.slice(2);
   const tall = size * ratio;
   const tint = name === '3-breathing' ? color.skin : color.ink;
@@ -215,8 +213,7 @@ function bigScreenshot(name, { width, height, folder, size, top, left = (width -
     <path d="M0 ${y}Q${mid} ${y - height * 0.09} ${width} ${y}V${height}H0Z" fill="${evening ? color.nightHill : color.hill}"/>
     <path d="M0 ${height * 0.91}Q${width * 0.35} ${height * 0.88} ${width * 0.6} ${height * 0.915}T${width} ${height * 0.9}V${height}H0Z" fill="${evening ? color.nightGround : color.land}"/>
     <g text-anchor="middle" fill="${tint}" font-size="${font}" letter-spacing="${-font / 40}">
-      ${lines.map((line, i) => `<text x="${mid}" y="${notes.caption + i * font * 1.1}">${line}</text>`).join('')}
-      ${name === '1-player' ? `<text x="${mid}" y="${notes.plus}" font-size="${font * 0.46}" letter-spacing="0">With Lucen+</text>` : ''}
+      ${lines.map((line, i) => `<text x="${mid}" y="${captionTop + i * font * 1.1}">${line}</text>`).join('')}
     </g>
     <rect x="${left - bezel}" y="${top - bezel}" width="${size + bezel * 2}" height="${tall + bezel * 2}" rx="${radius + bezel}" fill="${name === '3-breathing' ? '#0C1C2C' : color.ink}"/>
     <clipPath id="big"><rect x="${left}" y="${top}" width="${size}" height="${tall}" rx="${radius}"/></clipPath>
@@ -241,9 +238,9 @@ const ALL = Object.keys(screenshots);
 const sets = [
   { out: 'iphone-6.3', width: 1206, height: 2622, names: ALL },
   { out: 'iphone-6.9', width: 1320, height: 2868, names: ALL },
-  { out: 'ipad-13', width: 2752, height: 2064, names: ALL, folder: 'ipad', size: 2130, ratio: 1032 / 1376, top: 372, bezel: 44, radius: 34, font: 146, notes: { caption: 196, plus: 282 } },
-  { out: 'iphone-duo-open', width: 2853, height: 2007, names: ALL, folder: 'duo-open', size: 2190, ratio: 669 / 951, top: 372, bezel: 34, radius: 90, font: 150, notes: { caption: 200, plus: 290 }, extra: fold },
-  { out: 'iphone-duo-closed', width: 1398, height: 2034, names: ['1-player', '2-today', '3-breathing', '5-history'], folder: 'duo-closed', size: 960, ratio: 678 / 466, top: 500, bezel: 30, radius: 96, font: 120, notes: { caption: 176, plus: 392 } },
+  { out: 'ipad-13', width: 2752, height: 2064, names: ALL, folder: 'ipad', size: 2130, ratio: 1032 / 1376, top: 372, bezel: 44, radius: 34, font: 146, captionTop: 196 },
+  { out: 'iphone-duo-open', width: 2853, height: 2007, names: ALL, folder: 'duo-open', size: 2190, ratio: 669 / 951, top: 372, bezel: 34, radius: 90, font: 150, captionTop: 200, extra: fold },
+  { out: 'iphone-duo-closed', width: 1398, height: 2034, names: ['1-player', '2-today', '3-breathing', '5-history'], folder: 'duo-closed', size: 960, ratio: 678 / 466, top: 500, bezel: 30, radius: 96, font: 120, captionTop: 176 },
 ];
 for (const set of sets) {
   mkdirSync(new URL(`screenshots/${set.out}/`, import.meta.url), { recursive: true });

@@ -15,11 +15,11 @@ const PARTS = [
   },
   {
     title: 'Meditations written by AI',
-    text: `When you ask for a meditation, your moods and notes from the past week go to ${name}, ${about}. It uses them to write your meditation. Lucen doesn’t send it your name, email address or account ID. ${promise}`,
+    text: `When you ask for a meditation, your moods and notes from the past week go to ${name}, ${about}. So do short themes from your last seven meditations, such as “a misty forest at dawn”, so the new one is different. Lucen doesn’t send it your name, email address or account ID. ${promise}`,
   },
   {
     title: 'Lucen+',
-    text: 'Apple takes the payment. RevenueCat, the company that keeps track of who has Lucen+, gets your name, email address and account ID.',
+    text: 'Apple takes the payment, and Lucen never sees your card. When you ask for a meditation, the app sends Lucen Apple’s proof of purchase. Lucen checks it and doesn’t keep it.',
   },
   {
     title: 'How Lucen is used',
@@ -27,7 +27,7 @@ const PARTS = [
   },
   {
     title: 'Your choices',
-    text: 'You can turn off meditations written by AI in Settings. Your diary and breathing exercises still work without them. You can also delete your account, and everything in it, from Profile and account.',
+    text: 'You can turn off meditations written by AI in Settings. Your diary and breathing exercises still work without them. Your answer about AI, and when you gave it, is saved in your account, so it follows you to a new phone. You can also delete your account, and everything in it, from Profile and account.',
   },
 ];
 
