@@ -25,7 +25,7 @@ export default function Settings() {
 }
 
 function Options() {
-  const { premium, reminder, setReminder, shareUsage, setShareUsage, aiAllowed, setAiAllowed, signOut } = useApp();
+  const { premium, reminder, setReminder, shareUsage, setShareUsage, signOut } = useApp();
   const profile = useProfile();
   const { track } = useAudio();
   const { insets, column } = useLayout();
@@ -84,17 +84,6 @@ function Options() {
           <TextButton label="Open Settings" onPress={() => Linking.openSettings()} />
         </View>
       )}
-
-      <View style={{ gap: 8 }}>
-        <Group>
-          <Row first label="Meditations written by AI">
-            <Switch style={{ alignSelf: 'center' }} accessibilityLabel="Meditations written by AI" value={aiAllowed} onValueChange={setAiAllowed} {...switchColors} />
-          </Row>
-        </Group>
-        <T as="small" tint={color.mute} style={{ paddingHorizontal: 18 }}>
-          Sends your moods and notes from the past week to {config.writer.name}, {config.writer.about}, when you ask for a meditation. While this is off, nothing is sent there.
-        </T>
-      </View>
 
       <View style={{ gap: 8 }}>
         <Group>
