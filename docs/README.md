@@ -41,7 +41,7 @@ flowchart TB
   backend -->|"Reads it aloud"| polly["<b>Amazon Polly</b>"]
 ```
 
-The diagrams in this handbook show version 3.0.0 and the backend it needs. Until both are released, people have version 2.3, which buys through RevenueCat, and a backend that writes with DeepSeek.
+The diagrams in this handbook show version 3.0.0 and the backend it needs. That backend has been live since 26 December 2026. Until 3.0.0 is in the App Store, people have version 2.3, which buys through RevenueCat.
 
 | Diagram | Page |
 |---|---|

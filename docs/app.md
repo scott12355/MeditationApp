@@ -71,7 +71,7 @@ Apple's [guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidel
 The [terms and privacy policy](website.md#privacy-policy-and-terms) have the detail.
 
 - The answer is saved in the account, so a new phone doesn't ask again. Each phone keeps a copy, which counts at once and is sent when there is a connection (`src/db/agreement.ts`). "Stop sending my notes to AI" on the data page takes it back on every phone, the next time each one syncs.
-- The AI named on the page is `writer` in `mobile/src/config.ts`. It is fixed inside each release, while the backend decides who really writes. It says Claude, which the live backend must be using when 3.0.0 comes out. **If the backend changes writer, release an app that names the new one first or together.** Changing its `id` makes the app ask everyone again.
+- The AI named on the page is `writer` in `mobile/src/config.ts`. It is fixed inside each release, while the backend decides who really writes. It says Claude, which the live backend has used since 26 December 2026. **If the backend changes writer, release an app that names the new one first or together.** Changing its `id` makes the app ask everyone again.
 - The app asks, but the backend doesn't check the answer. Version 2 never asks.
 
 ## Inside the app
