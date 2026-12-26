@@ -38,6 +38,18 @@ In the backend:
 
 ## Every release
 
+```mermaid
+flowchart TB
+  accTitle: From a change to the App Store
+  accDescr: A pull request is checked on GitHub and merged into main. Xcode Cloud builds it for TestFlight, and it is submitted to App Review by hand.
+  pr["<b>Pull request</b><br/>GitHub checks it"] --> main["<b>main</b>"]
+  main --> xcode["<b>Xcode Cloud</b><br/>Builds the iPhone app"]
+  main --> preview["<b>Cloudflare Pages</b><br/>Browser preview, test backend"]
+  xcode --> testflight["<b>TestFlight</b><br/>Try it on a real iPhone"]
+  testflight -->|"Submit by hand"| review["<b>App Review</b>"]
+  review --> store(["<b>App Store</b>"])
+```
+
 1. Raise `version` in `mobile/app.json`, run `npm run prebuild:ios` on a Mac and commit `mobile/ios`.
 2. If the app needs a backend change, release the backend first.
 3. Run `npm run check`, then merge into `main`.

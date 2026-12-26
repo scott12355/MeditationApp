@@ -21,10 +21,33 @@ Start here. This page says what there is, where it lives and which page explains
 | Part | Built with | Runs on |
 |---|---|---|
 | The app | Expo SDK 58, React Native, TypeScript | The phone. It works offline, except for signing in and making a meditation |
-| The backend | AWS CDK, TypeScript | AWS in Ireland, `eu-west-1`. The voice is made in `us-east-1` |
+| The backend | AWS CDK, TypeScript | AWS in Ireland, `eu-west-1`. The writing and the voice start in London, `eu-west-2` |
 | The website | SvelteKit | Cloudflare Pages |
 | Subscriptions | expo-iap | The App Store |
 | Statistics | Umami | Scott's own server |
+
+### How they fit together
+
+```mermaid
+flowchart TB
+  accTitle: The parts of Lucen
+  accDescr: The app talks to the backend, the App Store and Umami, and links to the website. The backend uses Claude to write and Polly to read aloud.
+  app["<b>Lucen app</b><br/>Saves to the phone first"]
+  app <-->|"Sign-in, check-ins,<br/>breathing, meditations"| backend["<b>Backend</b><br/>AWS, Ireland"]
+  app <-->|"Prices,<br/>Lucen+"| store["<b>App Store</b>"]
+  app -->|"Anonymous<br/>counts"| umami["<b>Umami</b><br/>Scott's server"]
+  app -->|"Policy and<br/>terms"| site["<b>lucen.uk</b><br/>Cloudflare Pages"]
+  backend -->|"Writes the script"| claude["<b>Claude</b><br/>Amazon Bedrock"]
+  backend -->|"Reads it aloud"| polly["<b>Amazon Polly</b>"]
+```
+
+The diagrams in this handbook show version 3.0.0 and the backend it needs. Until both are released, people have version 2.3, which buys through RevenueCat, and a backend that writes with DeepSeek.
+
+| Diagram | Page |
+|---|---|
+| [Inside the app](app.md#inside-the-app) and [how data moves](app.md#how-data-moves) | App |
+| [The backend's services](backend.md#what-does-what), [how a meditation is made](backend.md#how-a-meditation-is-made) and [who can make one](backend.md#who-can-make-one) | Backend |
+| [From a change to the App Store](releases.md#every-release) | Releases |
 
 ## Addresses
 
