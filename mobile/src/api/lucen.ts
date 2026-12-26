@@ -79,9 +79,14 @@ export function createLucenApi(o: {
       );
       return toMeditation(d.createMeditationSession);
     },
-    async allowance(userID: string): Promise<Allowance> {
-      const d = await gql('query ($userID: ID!) { getMeditationAllowance(userID: $userID) { freeLeft nextFreeDay } }', { userID });
+    /** The free meditations left, and which AI they've agreed can be sent their moods and notes. */
+    async allowance(userID: string): Promise<Allowance & { agreedWriter: string | null }> {
+      const d = await gql('query ($userID: ID!) { getMeditationAllowance(userID: $userID) { freeLeft nextFreeDay agreedWriter } }', { userID });
       return d.getMeditationAllowance;
+    },
+    /** Null takes their agreement back. */
+    async setAgreedWriter(userID: string, writer: string | null) {
+      await gql('mutation ($userID: ID!, $writer: String) { setAgreedWriter(userID: $userID, writer: $writer) }', { userID, writer });
     },
     async status(sessionID: string): Promise<SessionStatus> {
       const d = await gql('query ($sessionID: ID!) { getMeditationSessionStatus(sessionID: $sessionID) { status errorMessage } }', { sessionID });

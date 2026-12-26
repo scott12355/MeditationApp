@@ -89,7 +89,14 @@ test('a refusal keeps the backend’s code for the screen', async () => {
   expect(await failure(api.createMeditation('u1', '2026-12-24', null))).toMatchObject({ code: 'NoFreeMeditation', message: 'Next week.' });
 });
 
-test('reads how many free meditations are left', async () => {
-  const { api } = setup([reply({ data: { getMeditationAllowance: { freeLeft: 4, nextFreeDay: null } } })]);
-  expect(await api.allowance('u1')).toEqual({ freeLeft: 4, nextFreeDay: null });
+test('reads how many free meditations are left, and the AI they agreed to', async () => {
+  const { api } = setup([reply({ data: { getMeditationAllowance: { freeLeft: 4, nextFreeDay: null, agreedWriter: 'claude-bedrock' } } })]);
+  expect(await api.allowance('u1')).toEqual({ freeLeft: 4, nextFreeDay: null, agreedWriter: 'claude-bedrock' });
+});
+
+test('saves the AI they agreed to, and takes it back', async () => {
+  const { api, seen } = setup([reply({ data: { setAgreedWriter: 'claude-bedrock' } }), reply({ data: { setAgreedWriter: null } })]);
+  await api.setAgreedWriter('u1', 'claude-bedrock');
+  await api.setAgreedWriter('u1', null);
+  expect(seen.map((s) => s.body.variables)).toEqual([{ userID: 'u1', writer: 'claude-bedrock' }, { userID: 'u1', writer: null }]);
 });

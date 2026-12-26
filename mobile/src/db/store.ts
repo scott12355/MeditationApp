@@ -29,6 +29,8 @@ const BREATHING_COLUMNS = `id, technique_id AS techniqueId, technique_name AS te
 const toBreathing = (r: any): BreathingRecord => ({ ...r, completed: !!r.completed });
 
 const writerKey = (userId: string) => `writer:${userId}`;
+/** The answer the account is known to have. */
+const sentWriterKey = (userId: string) => `writerSent:${userId}`;
 const allowanceKey = (userId: string) => `allowance:${userId}`;
 
 export async function openStore(db: Db) {
@@ -104,6 +106,21 @@ export async function openStore(db: Db) {
     // Which AI someone agreed can be sent their moods and notes. Kept for each person, as a phone can have several.
     agreedWriter: async (userId: string) => (await getSetting(writerKey(userId))) || null,
     setAgreedWriter: (userId: string, writer: string | null) => setSetting(writerKey(userId), writer ?? ''),
+    /** The answer as it is kept: null if they were never asked, and empty if they said no. */
+    writerAnswer: (userId: string) => getSetting(writerKey(userId)),
+    answeredWriter: async (userId: string) => (await getSetting(writerKey(userId))) !== null,
+    async unsentWriter(userId: string): Promise<{ writer: string | null } | null> {
+      const [answer, sent] = await Promise.all([getSetting(writerKey(userId)), getSetting(sentWriterKey(userId))]);
+      return answer === null || answer === sent ? null : { writer: answer || null };
+    },
+    markWriterSent: (userId: string, writer: string | null) => setSetting(sentWriterKey(userId), writer ?? ''),
+    /** Takes the account's answer, unless this phone has one to send or was given one since `before` was read. */
+    async takeWriter(userId: string, writer: string | null, before: string | null) {
+      const [answer, sent] = await Promise.all([getSetting(writerKey(userId)), getSetting(sentWriterKey(userId))]);
+      if (answer !== before || answer !== sent || (writer ?? '') === (answer ?? '')) return;
+      await setSetting(sentWriterKey(userId), writer ?? '');
+      await setSetting(writerKey(userId), writer ?? '');
+    },
 
     /** The free meditations left when the backend was last asked, for when there is no connection. */
     async allowance(userId: string): Promise<Allowance | null> {
@@ -115,7 +132,7 @@ export async function openStore(db: Db) {
     /** Removes everything kept for one person, after their account is deleted. */
     async forget(userId: string) {
       for (const table of ['meditations', 'check_ins', 'breathing']) await db.runAsync(`DELETE FROM ${table} WHERE user_id = ?`, [userId]);
-      for (const key of [writerKey(userId), allowanceKey(userId)]) await db.runAsync('DELETE FROM settings WHERE key = ?', [key]);
+      for (const key of [writerKey(userId), sentWriterKey(userId), allowanceKey(userId)]) await db.runAsync('DELETE FROM settings WHERE key = ?', [key]);
     },
   };
 }

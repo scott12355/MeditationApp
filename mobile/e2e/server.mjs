@@ -31,6 +31,7 @@ const breathing = [1, 2, 3, 4, 5].map((i) => ({
 }));
 let checks = 0;
 let freeLeft = 5;
+let agreedWriter = null;
 
 const resolvers = {
   listUserMeditationSessions: () => meditations,
@@ -40,7 +41,8 @@ const resolvers = {
     checkIns = [...checkIns.filter((c) => c.date !== entry.date), entry];
     return entry;
   },
-  getMeditationAllowance: () => ({ freeLeft, nextFreeDay: null }),
+  getMeditationAllowance: () => ({ freeLeft, nextFreeDay: null, agreedWriter }),
+  setAgreedWriter: ({ writer }) => (agreedWriter = writer),
   createMeditationSession: ({ purchase }) => {
     if (!purchase) freeLeft--;
     const made = { sessionID: 'new', userID, timestamp: Date.now(), status: 'REQUESTED' };

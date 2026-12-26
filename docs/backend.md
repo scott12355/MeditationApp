@@ -35,7 +35,8 @@ If a step reports a problem, the meditation becomes `FAILED` and the app offers 
 | `addUserDailyInsights` | Saves a day's mood and note, replacing what was there |
 | `listUserDailyInsights` | Gets the check-ins |
 | `createMeditationSession` | Starts making a meditation, if Lucen+ or a free one allows it |
-| `getMeditationAllowance` | Says how many free meditations are left, or when the next one comes |
+| `getMeditationAllowance` | Says how many free meditations are left, or when the next one comes, and which AI the person agreed to |
+| `setAgreedWriter` | Saves which AI the person agreed to, or takes it back |
 | `getMeditationSessionStatus` | Says whether it is ready |
 | `getMeditationSessionPresignedUrl` | Gives the download link |
 | `listUserMeditationSessions` | Lists past meditations |

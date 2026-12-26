@@ -66,11 +66,11 @@ Picking "Very low" shows a line under the moods: "If today feels like too much, 
 
 Apple's [guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/) wants a clear yes before personal data goes to another company's AI. So signing up has a tick box, empty to start with: "I accept how my data is used, including by AI." It links to a page in the app, `src/app/data-use.tsx`, which Settings links to as well. Nobody can make an account without ticking it.
 
-**Today** shows the same box above "Create my meditation" to anyone with no answer on this phone, such as someone who joined on version 2 or has a new phone. Nothing is sent to the AI until it is ticked.
+**Today** shows the same box above "Create my meditation" to anyone who hasn't answered, such as someone who joined on version 2. Nothing is sent to the AI until it is ticked.
 
 The [terms and privacy policy](website.md#privacy-policy-and-terms) have the detail.
 
-- The answer is kept on the phone for each person, so a new phone asks again. "Meditations written by AI" in Settings changes it.
+- The answer is saved in the account, so a new phone doesn't ask again. Each phone keeps a copy, which counts at once and is sent when there is a connection (`src/db/agreement.ts`). "Meditations written by AI" in Settings changes it on every phone, the next time each one syncs.
 - The AI named on the page and in Settings is `writer` in `mobile/src/config.ts`. It is fixed inside each release, while the backend decides who really writes. It says Claude, which the live backend must be using when 3.0.0 comes out. **If the backend changes writer, release an app that names the new one first or together.** Changing its `id` makes the app ask everyone again.
 - The app asks, but the backend doesn't check the answer. Version 2 never asks.
 

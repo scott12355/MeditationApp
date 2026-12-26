@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { createCognito, type Profile } from '../api/cognito';
 import { createLucenApi, type LucenApi } from '../api/lucen';
 import { config } from '../config';
+import { createAgreement, type Agreement } from '../db/agreement';
 import type { Store } from '../db/store';
 import { analytics } from '../platform/analytics';
 import { importOldApp, openAppStore, usedOldApp } from '../platform/database';
@@ -14,12 +15,16 @@ import { secrets } from '../platform/secrets';
 import { checkReminder, type Reminder } from './reminder';
 import { createSession, type Session } from './session';
 
+/** How long signing in waits for the account's answer about the AI. After that, Today asks. */
+const ANSWER_WAIT_MS = 4000;
+
 export type SoundId = 'none' | 'ambient' | 'nature' | 'rain' | 'ocean';
 
 type App = {
   ready: boolean;
   store: Store;
   api: LucenApi;
+  agreement: Agreement;
   cognito: ReturnType<typeof createCognito>;
   profile: Profile | null;
   onboarded: boolean;
@@ -37,6 +42,8 @@ type App = {
   setSound(s: SoundId): void;
   setShareUsage(on: boolean): void;
   setAiAllowed(on: boolean): Promise<void>;
+  /** Reads the answer again, after a sync may have brought one from another phone. */
+  recheckAiAllowed(userId: string): Promise<void>;
   /** `agreed` is the box ticked while signing up. Without it, whatever this person chose before still stands. */
   signIn(email: string, password: string, agreed?: boolean): Promise<void>;
   signOut(): Promise<void>;
@@ -70,11 +77,14 @@ export function AppProvider({ children }: PropsWithChildren) {
 
   const ended = useRef(() => {});
   const reminderPicked = useRef(false);
+  /** Who is signed in now, for work that began before someone else took over the phone. */
+  const current = useRef<string | null>(null);
   const cognito = useMemo(() => createCognito(config), []);
   const session: Session = useMemo(() => createSession({ cognito, storage: secrets, onEnded: () => ended.current() }), [cognito]);
   const api = useMemo(() => createLucenApi({ url: config.graphql, token: session.token, refresh: session.refresh }), [session]);
 
   const leave = useCallback(() => {
+    current.current = null;
     setProfile(null);
     setAiAllowedState(false);
   }, []);
@@ -84,9 +94,18 @@ export function AppProvider({ children }: PropsWithChildren) {
   };
 
   const enter = useCallback(async (s: Store, p: Profile) => {
+    current.current = p.sub;
     setAiAllowedState((await s.agreedWriter(p.sub).catch(() => null)) === config.writer.id);
     setProfile(p);
   }, []);
+  const recheckAiAllowed = useCallback(
+    async (userId: string) => {
+      const writer = await store!.agreedWriter(userId);
+      if (current.current === userId) setAiAllowedState(writer === config.writer.id);
+    },
+    [store],
+  );
+  const agreement = useMemo(() => createAgreement({ store: store!, api }), [store, api]);
 
   useEffect(() => {
     (async () => {
@@ -133,6 +152,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     ready: store !== null,
     store: store!,
     api,
+    agreement,
     cognito,
     profile,
     onboarded,
@@ -164,11 +184,15 @@ export function AppProvider({ children }: PropsWithChildren) {
     async setAiAllowed(on) {
       await store!.setAgreedWriter(profile!.sub, on ? config.writer.id : null);
       setAiAllowedState(on);
+      agreement.push(profile!.sub).catch(() => {}); // stays queued on the phone, and the next sync tries again
     },
+    recheckAiAllowed,
     async signIn(email, password, agreed) {
       const p = await session.signIn(email, password);
       await importOldApp(store!, p.sub).catch((e) => console.warn('Old data was not imported', e));
       if (agreed) await store!.setAgreedWriter(p.sub, config.writer.id);
+      // On a new phone, their account may already have the answer, so look before the screen that would ask.
+      else if (!(await store!.answeredWriter(p.sub))) await Promise.race([agreement.pull(p.sub).catch(() => {}), new Promise((done) => setTimeout(done, ANSWER_WAIT_MS))]);
       setSessionEnded(false);
       await enter(store!, p);
       analytics.track('sign_in');

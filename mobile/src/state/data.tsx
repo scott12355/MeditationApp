@@ -48,7 +48,7 @@ export function useData() {
 
 /** Everything kept for the person signed in. Reads come from the phone, and syncing happens behind them. */
 export function DataProvider({ children }: PropsWithChildren) {
-  const { store, api, premium } = useApp();
+  const { store, api, agreement, premium, recheckAiAllowed } = useApp();
   const userId = useProfile().sub;
   const network = Network.useNetworkState();
   const online = network.isConnected !== false && network.isInternetReachable !== false;
@@ -60,7 +60,7 @@ export function DataProvider({ children }: PropsWithChildren) {
   const [allowance, setAllowance] = useState<Allowance | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
 
-  const sync = useMemo(() => createSync({ store, api, userId }), [store, api, userId]);
+  const sync = useMemo(() => createSync({ store, api, userId, agreement }), [store, api, userId, agreement]);
   const maker = useMemo(() => createMaker({ store, api, files: recordings, userId }), [store, api, userId]);
 
   const reload = useCallback(async () => {
@@ -77,10 +77,11 @@ export function DataProvider({ children }: PropsWithChildren) {
     running.current ??= sync
       .run()
       .catch(() => {}) // stays queued on the phone, and the next refresh tries again
-      .then(reload)
+      .then(() => Promise.all([reload(), recheckAiAllowed(userId)]))
+      .then(() => {})
       .finally(() => (running.current = null));
     return running.current;
-  }, [sync, reload]);
+  }, [sync, reload, recheckAiAllowed, userId]);
 
   useEffect(() => {
     reload().then(refresh);
