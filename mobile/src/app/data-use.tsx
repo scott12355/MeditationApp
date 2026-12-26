@@ -19,7 +19,7 @@ const PARTS = [
   },
   {
     title: 'Lucen+',
-    text: 'Apple takes the payment, and Lucen never sees your card. The app sends Apple’s proof of purchase to your Lucen account, so it knows you have Lucen+.',
+    text: 'Apple takes the payment, and Lucen never sees your card. When you ask for a meditation, the app sends Lucen Apple’s proof of purchase. Lucen checks it and doesn’t keep it.',
   },
   {
     title: 'How Lucen is used',
@@ -27,7 +27,7 @@ const PARTS = [
   },
   {
     title: 'Your choices',
-    text: 'You can turn off meditations written by AI in Settings. Your diary and breathing exercises still work without them. You can also delete your account, and everything in it, from Profile and account.',
+    text: 'You can turn off meditations written by AI in Settings. Your diary and breathing exercises still work without them. Your answer about AI, and when you gave it, is saved in your account, so it follows you to a new phone. You can also delete your account, and everything in it, from Profile and account.',
   },
 ];
 
