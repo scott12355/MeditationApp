@@ -66,6 +66,31 @@ The [terms and privacy policy](website.md#privacy-policy-and-terms) have the det
 - The AI named on the page and in Settings is `writer` in `mobile/src/config.ts`. It is fixed inside each release, while the backend decides who really writes. It says Claude, which the live backend must be using when 3.0.0 comes out. **If the backend changes writer, release an app that names the new one first or together.** Changing its `id` makes the app ask everyone again.
 - The app asks, but the backend doesn't check the answer. Version 2 never asks.
 
+## Inside the app
+
+Each folder in `mobile/src` has one job. An arrow means "uses".
+
+```mermaid
+flowchart TB
+  accTitle: Inside the app
+  accDescr: Screens use shared drawing pieces and state. State uses the backend client, the phone's database and the parts that touch iOS.
+  screens["<b>app</b><br/>Screens and navigation"]
+  ui["<b>ui</b><br/>Shared pieces, colours, artwork"]
+  state["<b>state</b><br/>Who is signed in, their data,<br/>audio, today's meditation"]
+  api["<b>api</b><br/>Sign-in, backend, statistics"]
+  db["<b>db</b><br/>Phone database, syncing,<br/>import from version 2"]
+  platform["<b>platform</b><br/>Keychain, files, reminders,<br/>buying Lucen+"]
+  screens --> ui
+  screens --> state
+  ui --> state
+  state --> api
+  state --> db
+  state --> platform
+  db --> api
+```
+
+`lib` isn't drawn because every folder uses it. It holds the rules for dates, breathing, streaks and free meditations, which is where most tests are.
+
 ## Run it
 
 You need Node 24 (the version in `mobile/.node-version`).
@@ -96,6 +121,26 @@ Work goes on its own short branch, then into `main` by pull request. There is no
 GitHub's checks are in `.github/workflows/mobile.yml`. One job runs the types and tests. The other builds the app, checks that `mobile/ios` matches `app.json`, then walks through the app on a simulator with a pretend backend (`mobile/e2e/server.mjs`). Its screenshots are attached to the run.
 
 ## How data moves
+
+```mermaid
+sequenceDiagram
+  accTitle: How data moves between the phone and the account
+  accDescr: A check-in is saved on the phone first, sent when there is a connection, and only then does the app fetch what the account holds.
+  actor person as Person
+  participant app as App
+  participant db as Phone database
+  participant backend as Backend
+  person->>app: Checks in, or breathes
+  app->>db: Save, marked as not sent
+  Note over app,backend: Without a connection it waits here
+  app->>backend: Send what hasn't been sent
+  backend-->>app: Saved
+  app->>db: Mark as sent
+  app->>backend: Then fetch everything
+  backend-->>app: Check-ins, breathing, meditations
+  app->>db: Update, keeping anything not sent yet
+```
+
 
 - **The phone first.** Check-ins and breathing sessions are saved in `lucen.db` on the phone, then sent. Without a connection they wait, and go when there is one.
 - **Sending before fetching.** An older copy from the server can't replace something newer on the phone.
