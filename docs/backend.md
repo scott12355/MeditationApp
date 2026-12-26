@@ -32,8 +32,6 @@ flowchart TB
 
 ## How a meditation is made
 
-This is the backend that 3.0.0 needs. Until it is released, the live one still writes with DeepSeek.
-
 ```mermaid
 sequenceDiagram
   accTitle: How a meditation is made
