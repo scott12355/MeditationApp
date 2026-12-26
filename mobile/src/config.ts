@@ -26,7 +26,7 @@ export const config = {
   mockUrl,
   cognitoUrl: mockUrl ? `${mockUrl}/cognito` : undefined,
   /** Lucen+ in App Store Connect, under Subscriptions. */
-  products: { year: 'TODO_YEARLY', month: 'TODO_MONTHLY' },
+  products: { year: 'com.lucen.subscription.year', month: 'com.lucen.subscription.month' },
   /**
    * The AI that is sent people's moods and notes to write their meditations. The backend decides which one it is, so change
    * both together. The website's terms and privacy policy name it too. Everyone is asked again when `id` changes, because they only agreed to the one before.

@@ -9,7 +9,6 @@ Version 2.3 is in the App Store. Version 3.0.0, the React Native app, is ready t
 Test on a real iPhone, through TestFlight:
 
 - [ ] Update over version 2.3 and sign in. Check-ins and breathing sessions the old app hadn't uploaded should appear
-- [ ] Set both Lucen+ product IDs in `mobile/src/config.ts`, from App Store Connect, Subscriptions
 - [ ] Make a free meditation without Lucen+, and see the number left go down
 - [ ] Buy Lucen+, cancel partway through buying, and restore it on a fresh install. TestFlight charges nothing
 - [ ] Check in, make a meditation, leave the app while it is being made, then play it
