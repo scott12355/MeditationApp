@@ -3,13 +3,15 @@ import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, 
 import { AppState } from 'react-native';
 
 import { NetworkError } from '../api/cognito';
-import type { BreathingRecord, CheckIn } from '../api/lucen';
+import { ApiError, type BreathingRecord, type CheckIn } from '../api/lucen';
 import type { SavedMeditation } from '../db/store';
 import { createSync } from '../db/sync';
+import { goes, type Allowance } from '../lib/allowance';
 import { dayKey } from '../lib/dates';
 import { sessionForDay } from '../lib/today';
 import { analytics } from '../platform/analytics';
 import { cancelSessionReminder, remindAboutSession } from '../platform/notifications';
+import { shop } from '../platform/purchases';
 import { recordings } from '../platform/recordings';
 import { useApp, useProfile } from './app';
 import { createMaker } from './maker';
@@ -27,6 +29,8 @@ type Data = {
   downloaded: boolean;
   /** Why today's meditation isn't here yet, in words for the screen. */
   trouble: string | null;
+  /** Whether Lucen+ or a free one allows another meditation, and what to say about the free ones. */
+  free: { open: boolean; line: string | null };
   saveCheckIn(c: CheckIn): Promise<void>;
   create(c: CheckIn): Promise<void>;
   recordingFor(m: SavedMeditation): Promise<string>;
@@ -44,7 +48,7 @@ export function useData() {
 
 /** Everything kept for the person signed in. Reads come from the phone, and syncing happens behind them. */
 export function DataProvider({ children }: PropsWithChildren) {
-  const { store, api } = useApp();
+  const { store, api, agreement, premium, recheckAiAllowed } = useApp();
   const userId = useProfile().sub;
   const network = Network.useNetworkState();
   const online = network.isConnected !== false && network.isInternetReachable !== false;
@@ -53,16 +57,18 @@ export function DataProvider({ children }: PropsWithChildren) {
   const [checkIns, setCheckIns] = useState(new Map<string, CheckIn>());
   const [meditations, setMeditations] = useState<SavedMeditation[]>([]);
   const [breathing, setBreathing] = useState<BreathingRecord[]>([]);
+  const [allowance, setAllowance] = useState<Allowance | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
 
-  const sync = useMemo(() => createSync({ store, api, userId }), [store, api, userId]);
+  const sync = useMemo(() => createSync({ store, api, userId, agreement }), [store, api, userId, agreement]);
   const maker = useMemo(() => createMaker({ store, api, files: recordings, userId }), [store, api, userId]);
 
   const reload = useCallback(async () => {
-    const [c, m, b] = await Promise.all([store.checkIns(userId), store.meditations(userId), store.breathing(userId)]);
+    const [c, m, b, a] = await Promise.all([store.checkIns(userId), store.meditations(userId), store.breathing(userId), store.allowance(userId)]);
     setCheckIns(new Map(c.map((x) => [x.day, x])));
     setMeditations(m);
     setBreathing(b);
+    setAllowance(a);
   }, [store, userId]);
 
   // One sync at a time. A second request while one is running shares it.
@@ -71,10 +77,11 @@ export function DataProvider({ children }: PropsWithChildren) {
     running.current ??= sync
       .run()
       .catch(() => {}) // stays queued on the phone, and the next refresh tries again
-      .then(reload)
+      .then(() => Promise.all([reload(), recheckAiAllowed(userId)]))
+      .then(() => {})
       .finally(() => (running.current = null));
     return running.current;
-  }, [sync, reload]);
+  }, [sync, reload, recheckAiAllowed, userId]);
 
   useEffect(() => {
     reload().then(refresh);
@@ -108,6 +115,7 @@ export function DataProvider({ children }: PropsWithChildren) {
           if (state !== 'making') {
             cancelSessionReminder().catch(() => {});
             await reload();
+            refresh(); // one that failed gives its free go back
             return;
           }
         } catch (e) {
@@ -122,21 +130,44 @@ export function DataProvider({ children }: PropsWithChildren) {
       live = false;
       clearTimeout(timer);
     };
-  }, [following, maker, reload, today]);
+  }, [following, maker, reload, refresh, today]);
 
   const value: Data = {
     today, online, checkIns, meditations, breathing, current, downloaded, trouble, refresh,
+    free: goes({ premium, allowance, today }),
     async saveCheckIn(c) {
       setCheckIns((old) => new Map(old).set(c.day, c));
       await store.saveCheckIn(userId, c);
       sync.push().catch(() => {});
     },
-    async create(c) {
+    async create(checkIn) {
+      // Someone up past midnight is making the new day's meditation, from the note they have just written.
+      const c = { ...checkIn, day: dayKey() };
       setTrouble(null);
       setCheckIns((old) => new Map(old).set(c.day, c));
-      await maker.create(c);
+      const proof = await shop.proof().catch(() => {
+        if (premium) throw new Error('The App Store couldn’t confirm Lucen+. Try again in a moment.');
+        return null;
+      });
+      if (premium && !proof) {
+        await shop.check();
+        throw new Error('Your Lucen+ subscription has ended.');
+      }
+      try {
+        await maker.create(c, proof);
+      } catch (e) {
+        if (e instanceof ApiError && e.code === 'NoFreeMeditation') {
+          await refresh();
+          if (premium) throw new Error('Lucen+ couldn’t be confirmed just now. Your check-in is saved, so try again later.');
+          // Usually the button has become "See Lucen+", which says it all. A phone with the wrong date needs the backend's words.
+          if (!goes({ premium, allowance: await store.allowance(userId), today: c.day }).open) return;
+        }
+        throw e;
+      }
       analytics.track('meditation_requested');
       await reload();
+      setToday(c.day);
+      refresh();
       remindAboutSession().catch(() => {});
     },
     async recordingFor(m) {

@@ -1,11 +1,13 @@
 import * as Haptics from 'expo-haptics';
 import { router, useIsFocused } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState, type ComponentRef, type PropsWithChildren } from 'react';
-import { AppState, Keyboard, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { AppState, Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { Easing, FadeIn, interpolateColor, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { CheckIn } from '@/api/lucen';
+import { config } from '@/config';
 import { addDays, dayFromKey, longDay } from '@/lib/dates';
 import { creationBlock } from '@/lib/today';
 import { useApp } from '@/state/app';
@@ -39,7 +41,7 @@ export default function Today() {
 }
 
 function Day() {
-  const { today, checkIns, current, downloaded, online } = useData();
+  const { today, checkIns, current, downloaded, online, free } = useData();
   const { aiAllowed } = useApp();
   const [editing, setEditing] = useState(false);
   const saved = checkIns.get(today);
@@ -55,8 +57,9 @@ function Day() {
   // The box stays until someone agrees, then a tick can still be undone while they are here.
   const [unsure, setUnsure] = useState(!aiAllowed);
   if (!aiAllowed && !unsure) setUnsure(true);
-  const asking = unsure && mode === 'check-in' && !editing;
-  const scene = todayScene({ height, top: insets.top, bottom: insets.bottom, typing, playing: !!track, wide, figure, asking });
+  const checkingIn = mode === 'check-in' && !editing;
+  const asking = unsure && checkingIn && free.open;
+  const scene = todayScene({ height, top: insets.top, bottom: insets.bottom, typing, playing: !!track, wide, figure, asking, counting: checkingIn && !!free.line, supporting: mode === 'check-in' && saved?.mood === 1 });
   const title = { 'check-in': 'How are you feeling?', making: 'Making your meditation', ready: 'Your meditation is ready' }[mode];
   // What changes while someone watches fades in. A meditation that arrives then gets its moment too.
   const [seen, setSeen] = useState({ mode, moved: false, arrivals: 0 });
@@ -222,8 +225,8 @@ function Mote({ order, seconds, lights, taken, sunY, centre, ground, scale }: { 
 }
 
 function CheckInForm({ saved, asking, onDone }: { saved?: CheckIn; asking: boolean; onDone?: () => void }) {
-  const { today, online, current, trouble, saveCheckIn, create } = useData();
-  const { premium, aiAllowed, setAiAllowed } = useApp();
+  const { today, online, current, trouble, free, saveCheckIn, create } = useData();
+  const { aiAllowed, setAiAllowed } = useApp();
   const { wide } = useLayout();
   const [notes, setNotes] = useState(saved?.notes ?? '');
   const [busy, setBusy] = useState(false);
@@ -271,12 +274,12 @@ function CheckInForm({ saved, asking, onDone }: { saved?: CheckIn; asking: boole
 
   const make = async () => {
     flush.current();
-    const block = creationBlock({ online, premium, notes, aiAllowed, session: current });
+    const block = creationBlock({ online, open: free.open, notes, aiAllowed, session: current });
+    if (block === 'plus') return router.push('/plans');
     if (block === 'notes') {
       setProblem('Write a line or two about your day first. Your meditation is made from it.');
       return input.current?.focus();
     }
-    if (block === 'premium') return router.push('/plans');
     if (block === 'offline') return setProblem('Connect to the internet to make your meditation. Your check-in is saved.');
     if (block === 'permission') return setProblem('Tick the box first.');
     if (block) return;
@@ -312,6 +315,7 @@ function CheckInForm({ saved, asking, onDone }: { saved?: CheckIn; asking: boole
           </Pressable>
         ))}
       </View>
+      {mood === 1 ? <Support /> : null}
       <View style={{ gap: 8 }}>
         <T as="label">What’s been happening?</T>
         <TextInput
@@ -333,9 +337,31 @@ function CheckInForm({ saved, asking, onDone }: { saved?: CheckIn; asking: boole
       {onDone ? (
         <Button label="Done" onPress={() => (flush.current(), onDone())} />
       ) : (
-        <Button label={current?.status === 'FAILED' ? 'Try again' : 'Create my meditation'} busy={busy} onPress={make} />
+        <>
+          <Button label={!free.open ? 'See Lucen+' : current?.status === 'FAILED' ? 'Try again' : 'Create my meditation'} busy={busy} onPress={make} />
+          {free.line ? (
+            <T as="small" center tint={wide ? color.ink : color.mute}>
+              {free.line}
+            </T>
+          ) : null}
+        </>
       )}
     </View>
+  );
+}
+
+/** On a very low day, a way to reach a person. It holds nothing up, and nobody is told that it was tapped. */
+function Support() {
+  return (
+    <Pressable accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(config.supportUrl).catch(() => Linking.openURL(config.supportUrl))} style={styles.support}>
+      <T as="small">
+        If today feels like too much,{' '}
+        <T as="small" bold style={{ textDecorationLine: 'underline' }}>
+          you can talk to someone
+        </T>
+        .
+      </T>
+    </Pressable>
   );
 }
 
@@ -449,5 +475,6 @@ const styles = StyleSheet.create({
   mood: { width: 68, alignItems: 'center', gap: 6 },
   ring: { padding: 3, borderRadius: 30, borderWidth: 2.5, borderColor: 'transparent' },
   note: { minHeight: 84, maxHeight: 180, borderRadius: 18, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 13, backgroundColor: color.paper, color: color.ink, fontSize: 17, lineHeight: 24, textAlignVertical: 'top' },
+  support: { minHeight: 44, justifyContent: 'center' },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
 });

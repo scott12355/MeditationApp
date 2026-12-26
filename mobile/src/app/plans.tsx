@@ -17,7 +17,7 @@ import { Figure } from '@/ui/scene';
 import { color } from '@/ui/theme';
 import { sides, useLayout } from '@/ui/useLayout';
 
-const INCLUDED = ['A meditation written for you each day, from your own check‑in', 'All five breathing exercises', 'Nature, rain and ocean sounds while you breathe'];
+const INCLUDED = ['A meditation every day instead of one a week, written from your own check‑in', 'All five breathing exercises', 'Nature, rain and ocean sounds while you breathe'];
 const NAMES = { year: 'Yearly', month: 'Monthly', other: 'Lucen+' };
 const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
 

@@ -1,6 +1,7 @@
 import type { BreathingRecord, CheckIn, LucenApi, Meditation } from '../../api/lucen';
 import { ApiError } from '../../api/lucen';
 import { NetworkError } from '../../api/cognito';
+import { createAgreement } from '../agreement';
 import { openStore } from '../store';
 import { createSync } from '../sync';
 import { nodeDb } from './nodeDb';
@@ -12,13 +13,15 @@ const breath = (id: string, o: Partial<BreathingRecord> = {}): BreathingRecord =
 
 /** A backend held in memory, which can be switched off. */
 function backend() {
-  const s = { down: false, reject: new Set<string>(), checkIns: new Map<string, CheckIn>(), breathing: new Map<string, BreathingRecord>(), meditations: [] as Meditation[], onSave: async () => {} };
+  const s = { down: false, reject: new Set<string>(), checkIns: new Map<string, CheckIn>(), breathing: new Map<string, BreathingRecord>(), meditations: [] as Meditation[], agreedWriter: null as string | null, onSave: async () => {}, onRead: async () => {} };
   const up = () => { if (s.down) throw new NetworkError(); };
   const api: Partial<LucenApi> = {
     meditations: async () => (up(), s.meditations),
     checkIns: async () => (up(), [...s.checkIns.values()]),
     saveCheckIn: async (_u, c) => { up(); if (s.reject.has(c.day)) throw new ApiError('no'); await s.onSave(); s.checkIns.set(c.day, c); },
     breathing: async () => (up(), [...s.breathing.values()]),
+    allowance: async () => { up(); if (s.reject.has('allowance')) throw new ApiError('no'); const answer = { freeLeft: 4, nextFreeDay: null, agreedWriter: s.agreedWriter }; await s.onRead(); return answer; },
+    setAgreedWriter: async (_u, writer) => { up(); if (s.reject.has('writer')) throw new ApiError('no'); await s.onSave(); s.agreedWriter = writer; },
     syncBreathing: async (_u, list) => { up(); if (list.length > 25) throw new ApiError('too many'); list.forEach((b) => s.breathing.set(b.id, b)); },
   };
   return { s, api: api as LucenApi };
@@ -26,7 +29,8 @@ function backend() {
 async function setup() {
   const { s, api } = backend();
   const store = await openStore(nodeDb());
-  return { s, api, store, sync: createSync({ store, api, userId: U }) };
+  const agreement = createAgreement({ store, api });
+  return { s, api, store, agreement, sync: createSync({ store, api, userId: U, agreement }) };
 }
 
 test('a check-in saved offline is kept, then sent when the connection returns', async () => {
@@ -117,4 +121,84 @@ test('opening twice keeps the data', async () => {
   const db = nodeDb();
   await (await openStore(db)).saveCheckIn(U, { day: '2026-12-24', notes: 'x', mood: null });
   expect(await (await openStore(db)).checkIns(U)).toHaveLength(1);
+});
+
+test('the free meditations left are remembered, and history still arrives when they can’t be read', async () => {
+  const { s, store, sync } = await setup();
+  await sync.run();
+  expect(await store.allowance(U)).toEqual({ freeLeft: 4, nextFreeDay: null });
+  s.reject.add('allowance');
+  s.meditations = [{ id: 'm1', createdAt: 5, status: 'COMPLETED' }];
+  await sync.run();
+  expect(await store.meditations(U)).toMatchObject([{ id: 'm1' }]);
+  expect(await store.allowance(U)).toEqual({ freeLeft: 4, nextFreeDay: null });
+});
+
+test('agreeing to the AI on one phone counts on the next one, and so does taking it back', async () => {
+  const { s, api, store, sync } = await setup();
+  await store.setAgreedWriter(U, 'claude-bedrock');
+  await sync.run();
+  expect(s.agreedWriter).toBe('claude-bedrock');
+
+  const other = await openStore(nodeDb());
+  const otherSync = createSync({ store: other, api, userId: U, agreement: createAgreement({ store: other, api }) });
+  await otherSync.run();
+  expect(await other.agreedWriter(U)).toBe('claude-bedrock');
+
+  await other.setAgreedWriter(U, null);
+  await otherSync.run();
+  expect(s.agreedWriter).toBeNull();
+  await sync.run();
+  expect(await store.agreedWriter(U)).toBeNull();
+});
+
+test('an answer about the AI that hasn’t been sent isn’t replaced by the account’s', async () => {
+  const { s, store, sync } = await setup();
+  await store.setAgreedWriter(U, 'claude-bedrock');
+  await sync.run();
+  s.reject.add('writer');
+  await store.setAgreedWriter(U, null);
+  await sync.run();
+  expect(await store.agreedWriter(U)).toBeNull();
+  s.reject.clear();
+  await sync.run();
+  expect(s.agreedWriter).toBeNull();
+});
+
+test('taking agreement back while the account is being read still stands', async () => {
+  const { s, store, agreement, sync } = await setup();
+  await store.setAgreedWriter(U, 'claude-bedrock');
+  await sync.run();
+  s.onRead = async () => { s.onRead = async () => {}; await store.setAgreedWriter(U, null); await agreement.push(U); };
+  await sync.run();
+  expect(await store.agreedWriter(U)).toBeNull();
+  expect(s.agreedWriter).toBeNull();
+});
+
+test('two quick answers reach the account in the order they were given', async () => {
+  const { s, store, agreement } = await setup();
+  const saves: (() => void)[] = [];
+  s.onSave = () => new Promise<void>((done) => saves.push(done));
+  const settled = () => new Promise((done) => setTimeout(done, 5));
+  await store.setAgreedWriter(U, 'claude-bedrock');
+  const first = agreement.push(U);
+  await settled();
+  await store.setAgreedWriter(U, null);
+  const second = agreement.push(U);
+  await settled();
+  expect(saves).toHaveLength(1);
+  saves[0]();
+  await settled();
+  saves[1]();
+  await Promise.all([first, second]);
+  expect(s.agreedWriter).toBeNull();
+});
+
+test('someone who never answered is still asked, on every phone', async () => {
+  const { s, store, sync } = await setup();
+  let sent = 0;
+  s.onSave = async () => void sent++;
+  await sync.run();
+  expect(await store.answeredWriter(U)).toBe(false);
+  expect(sent).toBe(0);
 });

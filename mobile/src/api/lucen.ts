@@ -1,9 +1,11 @@
+import type { Allowance } from '../lib/allowance';
 import type { SessionStatus } from '../lib/today';
 import { AuthError, NetworkError } from './cognito';
 
 /** The backend answered, but couldn't do what was asked. */
 export class ApiError extends Error {
-  constructor(message: string) {
+  /** `code` tells apart the refusals a screen has its own answer for, such as `NoFreeMeditation`. */
+  constructor(message: string, readonly code: string | null = null) {
     super(message);
     this.name = 'ApiError';
   }
@@ -59,7 +61,7 @@ export function createLucenApi(o: {
     let r = await send(token, query, variables);
     if (r.unauthorized) r = await send(await o.refresh(token), query, variables);
     if (r.unauthorized) throw new AuthError('Unauthorized', 'Sign in again to carry on.');
-    if (r.json.errors?.length) throw new ApiError(r.json.errors[0].message ?? 'Something went wrong.');
+    if (r.json.errors?.length) throw new ApiError(r.json.errors[0].message ?? 'Something went wrong.', r.json.errors[0].errorType);
     if (!r.json.data) throw new ApiError('Something went wrong.');
     return r.json.data;
   }
@@ -69,9 +71,22 @@ export function createLucenApi(o: {
       const d = await gql(`query ($userID: ID!) { listUserMeditationSessions(userID: $userID) { ${SESSION_FIELDS} } }`, { userID });
       return (d.listUserMeditationSessions ?? []).filter(Boolean).map(toMeditation) as Meditation[];
     },
-    async createMeditation(userID: string) {
-      const d = await gql(`mutation ($userID: ID!) { createMeditationSession(userID: $userID) { ${SESSION_FIELDS} } }`, { userID });
+    /** `day` is the phone's date. `purchase` is Apple's proof of Lucen+, if there is one. */
+    async createMeditation(userID: string, day: string, purchase: string | null) {
+      const d = await gql(
+        `mutation ($userID: ID!, $day: String, $purchase: String) { createMeditationSession(userID: $userID, day: $day, purchase: $purchase) { ${SESSION_FIELDS} } }`,
+        { userID, day, purchase },
+      );
       return toMeditation(d.createMeditationSession);
+    },
+    /** The free meditations left, and which AI they've agreed can be sent their moods and notes. */
+    async allowance(userID: string): Promise<Allowance & { agreedWriter: string | null }> {
+      const d = await gql('query ($userID: ID!) { getMeditationAllowance(userID: $userID) { freeLeft nextFreeDay agreedWriter } }', { userID });
+      return d.getMeditationAllowance;
+    },
+    /** Null takes their agreement back. */
+    async setAgreedWriter(userID: string, writer: string | null) {
+      await gql('mutation ($userID: ID!, $writer: String) { setAgreedWriter(userID: $userID, writer: $writer) }', { userID, writer });
     },
     async status(sessionID: string): Promise<SessionStatus> {
       const d = await gql('query ($sessionID: ID!) { getMeditationSessionStatus(sessionID: $sessionID) { status errorMessage } }', { sessionID });

@@ -30,6 +30,8 @@ const breathing = [1, 2, 3, 4, 5].map((i) => ({
   completedCycles: 10, totalCycles: 10, duration: 160, isCompleted: true, updatedAt: daysAgo(i).toISOString(),
 }));
 let checks = 0;
+let freeLeft = 5;
+let agreedWriter = null;
 
 const resolvers = {
   listUserMeditationSessions: () => meditations,
@@ -39,7 +41,10 @@ const resolvers = {
     checkIns = [...checkIns.filter((c) => c.date !== entry.date), entry];
     return entry;
   },
-  createMeditationSession: () => {
+  getMeditationAllowance: () => ({ freeLeft, nextFreeDay: null, agreedWriter }),
+  setAgreedWriter: ({ writer }) => (agreedWriter = writer),
+  createMeditationSession: ({ purchase }) => {
+    if (!purchase) freeLeft--;
     const made = { sessionID: 'new', userID, timestamp: Date.now(), status: 'REQUESTED' };
     meditations.push(made);
     return made;

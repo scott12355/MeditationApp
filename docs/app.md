@@ -44,25 +44,33 @@ The sun breathes. That is the one idea behind the app's animation, so new moveme
 | | Free | Lucen+ |
 |---|---|---|
 | Check-ins and history | Yes | Yes |
-| Making a meditation | No | One a day |
+| Making a meditation | Five to start with, then one a week. At most one a day | One a day |
 | 4-7-8 Technique, Box Breathing | Yes | Yes |
 | Equal Breathing, Relaxing Breath, Energizing Breath | No | Yes |
 | Ambient sound | Yes | Yes |
 | Nature, rain and ocean sounds | No | Yes |
 
-The rules are in `src/lib/today.ts`, `src/lib/breathing.ts` and `src/lib/sounds.ts`.
+The rules are in `src/lib/allowance.ts`, `src/lib/today.ts`, `src/lib/breathing.ts` and `src/lib/sounds.ts`.
 
-RevenueCat holds the plans and says who has Lucen+. The app shows whatever RevenueCat's current offering holds, with prices and trials from the App Store, so changing a plan or price needs no new version. Any active entitlement counts as Lucen+.
+**Free meditations.** The backend counts them and has the last word. The app shows what it was last told under "Create my meditation", and keeps that for when there is no connection. The next free one comes seven days after the last. When there isn't one to use, the button becomes "See Lucen+". A meditation that fails isn't counted.
+
+**Lucen+.** The app buys straight from Apple with [expo-iap](https://github.com/hyodotdev/openiap), as Glass Class does (`src/platform/purchases.ts`). Prices and trials come from the App Store, so changing one needs no new version. The two plans' product IDs are `products` in `src/config.ts`, so a new plan does. Any current subscription in the app counts as Lucen+. It belongs to the Apple Account on the phone, whoever is signed in to Lucen.
+
+With each request for a meditation the app sends Apple's signed record of the subscription, and the backend checks it. Automated tests and the browser preview use a pretend App Store.
+
+## On a very low day
+
+Picking "Very low" shows a line under the moods: "If today feels like too much, you can talk to someone." It opens [Befrienders Worldwide](https://befrienders.org/find-support-now/), a charity that lists free helplines by country. Everyone sees it, it holds nothing up, and tapping it isn't counted in the statistics. The address is `supportUrl` in `src/config.ts`.
 
 ## Permission for AI
 
 Apple's [guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/) wants a clear yes before personal data goes to another company's AI. So signing up has a tick box, empty to start with: "I accept how my data is used, including by AI." It links to a page in the app, `src/app/data-use.tsx`, which Settings links to as well. Nobody can make an account without ticking it.
 
-**Today** shows the same box above "Create my meditation" to anyone with no answer on this phone, such as someone who joined on version 2 or has a new phone. Nothing is sent to the AI until it is ticked.
+**Today** shows the same box above "Create my meditation" to anyone who hasn't answered, such as someone who joined on version 2. Nothing is sent to the AI until it is ticked.
 
 The [terms and privacy policy](website.md#privacy-policy-and-terms) have the detail.
 
-- The answer is kept on the phone for each person, so a new phone asks again. "Meditations written by AI" in Settings changes it.
+- The answer is saved in the account, so a new phone doesn't ask again. Each phone keeps a copy, which counts at once and is sent when there is a connection (`src/db/agreement.ts`). "Meditations written by AI" in Settings changes it on every phone, the next time each one syncs.
 - The AI named on the page and in Settings is `writer` in `mobile/src/config.ts`. It is fixed inside each release, while the backend decides who really writes. It says Claude, which the live backend must be using when 3.0.0 comes out. **If the backend changes writer, release an app that names the new one first or together.** Changing its `id` makes the app ask everyone again.
 - The app asks, but the backend doesn't check the answer. Version 2 never asks.
 

@@ -23,7 +23,7 @@ Start here. This page says what there is, where it lives and which page explains
 | The app | Expo SDK 58, React Native, TypeScript | The phone. It works offline, except for signing in and making a meditation |
 | The backend | AWS CDK, TypeScript | AWS in Ireland, `eu-west-1`. The voice is made in `us-east-1` |
 | The website | SvelteKit | Cloudflare Pages |
-| Subscriptions | RevenueCat | RevenueCat and the App Store |
+| Subscriptions | expo-iap | The App Store |
 | Statistics | Umami | Scott's own server |
 
 ## Addresses

@@ -77,3 +77,26 @@ test('reads every page of breathing sessions', async () => {
   const { api } = setup([page('a', 't'), page('b', null)]);
   expect((await api.breathing('u1')).map((b) => b.id)).toEqual(['a', 'b']);
 });
+
+test('asks for a meditation with the phone’s date and the proof of purchase', async () => {
+  const { api, seen } = setup([reply({ data: { createMeditationSession: { sessionID: 's', userID: 'u1', timestamp: 5, status: 'REQUESTED' } } })]);
+  expect(await api.createMeditation('u1', '2026-12-24', 'proof')).toEqual({ id: 's', createdAt: 5, status: 'REQUESTED' });
+  expect(seen[0].body.variables).toEqual({ userID: 'u1', day: '2026-12-24', purchase: 'proof' });
+});
+
+test('a refusal keeps the backend’s code for the screen', async () => {
+  const { api } = setup([reply({ data: { createMeditationSession: null }, errors: [{ errorType: 'NoFreeMeditation', message: 'Next week.' }] })]);
+  expect(await failure(api.createMeditation('u1', '2026-12-24', null))).toMatchObject({ code: 'NoFreeMeditation', message: 'Next week.' });
+});
+
+test('reads how many free meditations are left, and the AI they agreed to', async () => {
+  const { api } = setup([reply({ data: { getMeditationAllowance: { freeLeft: 4, nextFreeDay: null, agreedWriter: 'claude-bedrock' } } })]);
+  expect(await api.allowance('u1')).toEqual({ freeLeft: 4, nextFreeDay: null, agreedWriter: 'claude-bedrock' });
+});
+
+test('saves the AI they agreed to, and takes it back', async () => {
+  const { api, seen } = setup([reply({ data: { setAgreedWriter: 'claude-bedrock' } }), reply({ data: { setAgreedWriter: null } })]);
+  await api.setAgreedWriter('u1', 'claude-bedrock');
+  await api.setAgreedWriter('u1', null);
+  expect(seen.map((s) => s.body.variables)).toEqual([{ userID: 'u1', writer: 'claude-bedrock' }, { userID: 'u1', writer: null }]);
+});
